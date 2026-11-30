@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VeriTrust Receiver Portal</title>
+<meta name="description" content="VeriTrust Receiver Portal — local cryptographic gateway. Receiver private keys never leave this machine.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="/portal/veritrust-design-tokens.css">
+<link rel="stylesheet" href="/portal/vt-shell.css">
+<link rel="stylesheet" href="/portal/veritrust-responsive.css">
+<link rel="stylesheet" href="/portal/portal.css">
+</head>
+<body>
+<div class="vt-ambient" aria-hidden="true"></div>
+<div class="vt-ambient-wash" aria-hidden="true"></div>
+
+<div class="vt-app">
+  <header class="vt-header">
+    <div class="vt-header-inner">
+      <a class="vt-brand" href="#sec-register" aria-label="VeriTrust Receiver Portal home">
+        <svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true">
+          <path d="M17 3 L29 8 V17 C29 24 23 29 17 31 C11 29 5 24 5 17 V8 Z" stroke="#45F0AE" stroke-width="2" fill="rgba(69,240,174,0.14)"/>
+          <path d="M12 17 L16 21 L23 13" stroke="#DCE3EE" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="23" cy="13" r="2.4" fill="#45F0AE"/>
+        </svg>
+        <span class="vt-brand-text">
+          <span class="vt-brand-name">Receiver Portal</span>
+          <span class="vt-brand-tag">Local gateway · localhost only</span>
+        </span>
+      </a>
+
+      <nav class="vt-nav-pill" id="portalNav" aria-label="Portal sections">
+        <a class="vt-nav-btn active" href="#sec-register" data-step="sec-register">Register</a>
+        <a class="vt-nav-btn" href="#sec-request" data-step="sec-request">Request</a>
+        <a class="vt-nav-btn" href="#sec-status" data-step="sec-status">Status</a>
+      </nav>
+
+      <div class="vt-header-actions">
+        <span class="badge privacy">Local keys only</span>
+        <button type="button" class="vt-theme-toggle" id="themeToggle" aria-label="Switch theme"></button>
+      </div>
+    </div>
+  </header>
+
+  <div class="vt-main">
+    <main class="vt-page vt-page-narrow">
+      <section class="vt-welcome glass vt-portal-hero">
+        <div>
+          <p class="vt-label">Local cryptographic receiver gateway</p>
+          <h1 id="me">Receiver gateway initializing…</h1>
+          <p>Private signing and decryption keys stay inside this local machine. Requests are Ed25519-signed and disclosures are X25519-decrypted locally.</p>
+        </div>
+        <div class="vt-portal-keys" id="keyCards"></div>
+      </section>
+
+      <section class="card vt-portal-section" id="sec-register">
+        <div class="vt-card-head">
+          <div>
+            <p class="vt-label">Step 01</p>
+            <h2>Register this organisation</h2>
+          </div>
+          <span class="badge">One-time setup</span>
+        </div>
+        <p class="vt-portal-lead">Register your receiver keys with the VeriTrust institution server. An administrator must approve the organisation before requests are evaluated.</p>
+        <div class="row">
+          <div>
+            <label for="org">Organisation name</label>
+            <input id="org" placeholder="e.g. Acme Recruiters">
+          </div>
+          <div>
+            <label for="cat">Receiver category</label>
+            <select id="cat">
+              <option value="recruiter">recruiter</option>
+              <option value="scholarship_provider">scholarship_provider</option>
+              <option value="educational_institution">educational_institution</option>
+            </select>
+          </div>
+        </div>
+        <button type="button" class="btn accent" id="btn-reg">Register — administrator approval required</button>
+        <div id="reg-feedback" class="vt-portal-feedback is-hidden"></div>
+      </section>
+
+      <section class="card vt-portal-section" id="sec-request">
+        <div class="vt-card-head">
+          <div>
+            <p class="vt-label">Step 02</p>
+            <h2>Request a disclosure</h2>
+          </div>
+          <span class="badge accent">Ed25519 signed</span>
+        </div>
+        <p class="vt-portal-lead">Ask for specific fields for a stated purpose. The policy engine evaluates necessity before the student ever sees the request.</p>
+        <div class="vt-preset-row">
+          <span class="vt-label">Quick presets</span>
+          <button type="button" class="btn secondary sm" id="preset-qv">Qualification (recruiter)</button>
+          <button type="button" class="btn secondary sm" id="preset-zk">Scholarship ZK (>= 70%)</button>
+        </div>
+        <div class="row">
+          <div>
+            <label for="student">Student ID</label>
+            <input id="student" placeholder="asha">
+          </div>
+          <div>
+            <label for="doc">Document ID</label>
+            <input id="doc" placeholder="doc-000001">
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="dtype">Document type</label>
+            <input id="dtype" value="academic_document">
+          </div>
+          <div>
+            <label for="purpose">Purpose</label>
+            <input id="purpose" value="qualification_verification">
+          </div>
+        </div>
+        <div>
+          <label for="fields">Requested fields (comma-separated)</label>
+          <input id="fields" value="student_name, degree, university, graduation_year">
+        </div>
+        <button type="button" class="btn accent" id="btn-req">Send signed request</button>
+        <div id="req-feedback" class="vt-portal-feedback is-hidden"></div>
+      </section>
+
+      <section class="card vt-portal-section" id="sec-status">
+        <div class="vt-card-head">
+          <div>
+            <p class="vt-label">Step 03</p>
+            <h2>Status and verified result</h2>
+          </div>
+          <span class="badge privacy">Local decryption</span>
+        </div>
+        <p class="vt-portal-lead">Check whether the student has approved, then fetch, decrypt, and verify every signature and zero-knowledge proof locally.</p>
+        <div>
+          <label for="rid">Request ID</label>
+          <input id="rid" placeholder="rq-...">
+        </div>
+        <div class="vt-portal-actions">
+          <button type="button" class="btn secondary" id="btn-status">Check status</button>
+          <button type="button" class="btn accent" id="btn-fetch">Fetch and verify</button>
+        </div>
+        <div id="status-feedback" class="vt-portal-feedback is-hidden"></div>
+        <div id="out" class="vt-portal-out"></div>
+      </section>
+
+      <div class="vt-portal-note glass-subtle">
+        <span class="vt-dot" aria-hidden="true"></span>
+        <span>Private keys remain on this local gateway only and are never transmitted to the central VeriTrust server. Received disclosures include only policy-permitted and student-approved fields.</span>
+      </div>
+    </main>
+  </div>
+</div>
+
+<nav class="vt-bottom-nav" id="portalBottomNav" aria-label="Portal sections (mobile)">
+  <a class="vt-nav-btn active" href="#sec-register" data-step="sec-register">Register</a>
+  <a class="vt-nav-btn" href="#sec-request" data-step="sec-request">Request</a>
+  <a class="vt-nav-btn" href="#sec-status" data-step="sec-status">Status</a>
+</nav>
+
+<div class="vt-modal-back" id="vtModal" role="dialog" aria-modal="true" aria-labelledby="vtModalTitle">
+  <div class="vt-modal-card">
+    <div class="vt-modal-head">
+      <h2 id="vtModalTitle"></h2>
+      <button type="button" class="btn secondary sm" id="vtModalCloseX" aria-label="Close modal">✕</button>
+    </div>
+    <div id="vtModalBody"></div>
+    <div class="vt-modal-foot">
+      <button type="button" class="btn secondary sm" id="vtModalClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="vt-toast" role="status" aria-live="polite"></div>
+
+<script src="/portal/vt-shell.js"></script>
+<script src="/portal/portal.js"></script>
+</body>
+</html>

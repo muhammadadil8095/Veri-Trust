@@ -1,0 +1,144 @@
+/* ============================================================
+   VeriTrust — Shared Responsive Layout Rules
+   Loaded AFTER veritrust-design-tokens.css AND vt-shell.css.
+   Adapts top pill vs bottom floating glass nav and responsive grids.
+   ============================================================ */
+
+.vt-container {
+  max-width: var(--vt-max);
+  margin: 0 auto;
+  padding: 0 var(--vt-gutter);
+}
+
+.vt-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--vt-grid-cols), 1fr);
+  gap: var(--vt-s4);
+}
+
+/* Switch top pill nav to compact floating bottom glass nav on tablet/mobile */
+@media (max-width: 860px) {
+  .vt-nav-pill {
+    display: none;
+  }
+  .vt-bottom-nav {
+    display: flex;
+  }
+  .vt-page {
+    padding-bottom: calc(var(--vt-s10) + 84px);
+  }
+  #toast, .vt-toast {
+    bottom: 84px;
+  }
+}
+
+@media (max-width: 768px) {
+  :root {
+    --vt-gutter: 18px;
+    --vt-grid-cols: 2;
+  }
+  .vt-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .vt-consent-split {
+    grid-template-columns: 1fr !important;
+  }
+  .vt-consent-shared {
+    order: 1;
+  }
+  .vt-consent-withheld {
+    order: 2;
+  }
+}
+
+@media (max-width: 560px) {
+  :root {
+    --vt-gutter: 14px;
+    --vt-grid-cols: 1;
+  }
+  .vt-grid {
+    grid-template-columns: 1fr;
+  }
+  .vt-brand-tag {
+    display: none;
+  }
+  .vt-theme-toggle-text {
+    display: none;
+  }
+  .vt-account-role {
+    display: none;
+  }
+  .vt-header-inner {
+    padding: 12px var(--vt-gutter);
+  }
+  .vt-page {
+    padding-top: calc(var(--vt-nav-h) + var(--vt-s5));
+  }
+  .card {
+    padding: var(--vt-s4);
+  }
+  /* Mobile card-table conversion */
+  .vt-table thead,
+  .vt-table tr:first-child:has(th) {
+    display: none;
+  }
+  .vt-table tr {
+    display: block;
+    border-bottom: 1px solid var(--vt-line);
+    padding: var(--vt-s3) 0;
+  }
+  .vt-table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--vt-s3);
+    border: 0;
+    padding: 5px 0;
+    text-align: right;
+  }
+  .vt-table td::before {
+    content: attr(data-label);
+    color: var(--vt-faint);
+    font-size: var(--vt-size-caption);
+    font-weight: 500;
+    text-align: left;
+    flex-shrink: 0;
+  }
+  .vt-table td[data-action] {
+    display: block;
+    text-align: left;
+    margin-top: var(--vt-s2);
+  }
+  .vt-table td[data-action]::before {
+    display: none;
+  }
+  .vt-table td[data-action] .btn,
+  .vt-table td[data-action] .vt-btn {
+    min-height: 44px;
+    width: 100%;
+    justify-content: center;
+    margin: 4px 0 0 0;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+  :root {
+    --vt-gutter: 24px;
+    --vt-grid-cols: 2;
+  }
+}
+
+@media (min-width: 1025px) {
+  :root {
+    --vt-gutter: 28px;
+    --vt-grid-cols: 3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}

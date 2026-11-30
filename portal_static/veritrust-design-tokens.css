@@ -1,0 +1,366 @@
+/* ============================================================
+   VeriTrust — Design System Tokens v3
+   Brand palette: #0A0E17 · #DCE3EE · #45F0AE
+   Shared by: main Flask app (/static) + Receiver Portal (/portal_static)
+   ============================================================ */
+
+/* ---- Geist font (CDN — works with current CSP via fonts.googleapis.com) ---- */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800&family=Geist+Mono:wght@400;500;600&display=swap');
+
+/* ============================================================
+   DARK THEME  (default — deep navy · blue-toned · glass)
+   ============================================================ */
+:root,
+[data-theme="dark"] {
+  /* ── Brand foundation ── */
+  --primary:   #0A0E17;
+  --secondary: #DCE3EE;
+  --accent:    #45F0AE;
+
+  /* ── Background layers ── */
+  --bg-primary:   #0A0E17;
+  --bg-secondary: #111827;
+  --bg-tertiary:  #161E2E;
+
+  /* ── Glass surfaces (frosted dark panels) ── */
+  --glass-primary:  rgba(220, 227, 238, 0.075);
+  --glass-secondary: rgba(220, 227, 238, 0.045);
+  --glass-subtle:   rgba(220, 227, 238, 0.028);
+  --glass-elevated: rgba(220, 227, 238, 0.11);
+  --glass-nav:      rgba(10, 14, 23, 0.72);
+  --glass-strong:   rgba(17, 24, 39, 0.82);
+  --glass-modal:    rgba(10, 14, 23, 0.90);
+
+  /* Solid fallbacks for browsers without backdrop-filter */
+  --glass-fallback-card:   #111827;
+  --glass-fallback-subtle: #0D1220;
+  --glass-fallback-nav:    #0A0E17;
+  --glass-fallback-strong: #161E2E;
+
+  /* ── Borders & highlights ── */
+  --glass-border:          rgba(220, 227, 238, 0.14);
+  --glass-border-subtle:   rgba(220, 227, 238, 0.07);
+  --glass-highlight:       rgba(255, 255, 255, 0.16);
+  --glass-highlight-soft:  rgba(255, 255, 255, 0.08);
+
+  /* ── Typography ── */
+  --text-primary:   #DCE3EE;
+  --text-secondary: rgba(220, 227, 238, 0.72);
+  --text-muted:     rgba(220, 227, 238, 0.48);
+
+  /* ── Accent & semantic ── */
+  --accent-primary:  #45F0AE;
+  --accent-soft:     rgba(69, 240, 174, 0.14);
+  --accent-border:   rgba(69, 240, 174, 0.35);
+  --accent-glow:     rgba(69, 240, 174, 0.22);
+
+  --success: #45F0AE;
+  --warning: #F4C66A;
+  --danger:  #F08091;
+  --info:    #82B8F8;
+
+  /* ── Ambient lighting (blue-toned behind nav) ── */
+  --vt-ambient-1: rgba(69, 240, 174, 0.08);
+  --vt-ambient-2: rgba(130, 184, 248, 0.07);
+  --vt-ambient-3: rgba(10, 14, 23, 0.95);
+  --vt-ambient-opacity: 1;
+
+  /* ══ Semantic VT tokens mapped from above ══ */
+  --vt-bg:             var(--bg-primary);
+  --vt-bg-2:           var(--bg-secondary);
+  --vt-bg-3:           var(--bg-tertiary);
+  --vt-surface:        var(--glass-primary);
+  --vt-surface-2:      var(--glass-secondary);
+  --vt-surface-nested: rgba(220, 227, 238, 0.04);
+  --vt-surface-input:  rgba(10, 14, 23, 0.56);
+  --vt-surface-glass:  var(--glass-strong);
+
+  --vt-line:           var(--glass-border-subtle);
+  --vt-line-strong:    var(--glass-border);
+  --vt-edge-highlight: var(--glass-highlight);
+
+  --vt-text:     var(--text-primary);
+  --vt-text-2:   var(--text-secondary);
+  --vt-muted:    var(--text-secondary);
+  --vt-faint:    var(--text-muted);
+  --vt-disabled: rgba(220, 227, 238, 0.28);
+
+  /* Accent */
+  --vt-accent:        var(--accent-primary);
+  --vt-accent-soft:   var(--accent-soft);
+  --vt-accent-border: var(--accent-border);
+  --vt-gradient:      linear-gradient(115deg, #45F0AE 0%, #82B8F8 100%);
+  --vt-info:          var(--info);
+
+  /* Privacy / ZK — cyan-tinted accent */
+  --vt-privacy:        var(--accent-primary);
+  --vt-privacy-soft:   rgba(69, 240, 174, 0.10);
+  --vt-privacy-border: rgba(69, 240, 174, 0.28);
+
+  /* Semantic status surfaces */
+  --vt-ok:         var(--success);
+  --vt-ok-soft:    rgba(69, 240, 174, 0.12);
+  --vt-ok-border:  rgba(69, 240, 174, 0.30);
+
+  --vt-warn:       var(--warning);
+  --vt-warn-soft:  rgba(244, 198, 106, 0.12);
+  --vt-warn-border:rgba(244, 198, 106, 0.32);
+
+  --vt-danger:     var(--danger);
+  --vt-danger-soft: rgba(240, 128, 145, 0.12);
+  --vt-danger-border: rgba(240, 128, 145, 0.32);
+
+  /* Trust label colours — intentionally distinct */
+  --vt-trust-issuer:    var(--success);
+  --vt-trust-platform:  var(--info);
+  --vt-trust-extracted: var(--warning);
+  --vt-trust-zk:        var(--accent-primary);
+
+  /* Authenticity status colours */
+  --vt-auth-verified:   var(--success);
+  --vt-auth-issuer-rec: #3DD9C2;
+  --vt-auth-integrity:  var(--info);
+  --vt-auth-unverified: var(--warning);
+  --vt-auth-flagged:    var(--danger);
+
+  --vt-focus: rgba(69, 240, 174, 0.55);
+
+  /* Buttons */
+  --vt-btn-primary-bg:   #DCE3EE;
+  --vt-btn-primary-text: #0A0E17;
+  --vt-btn-accent-bg:    linear-gradient(135deg, #45F0AE 0%, #3CD9A0 100%);
+  --vt-btn-accent-text:  #0A0E17;
+
+  /* Spatial shadows */
+  --vt-shadow-sm: inset 0 1px 0 rgba(255,255,255,0.10), 0 4px 16px rgba(0,0,0,0.30);
+  --vt-shadow-md: inset 0 1px 0 rgba(255,255,255,0.14), 0 12px 40px rgba(0,0,0,0.36);
+  --vt-shadow-lg: inset 0 1px 0 rgba(255,255,255,0.18), 0 24px 64px rgba(0,0,0,0.50);
+
+  --vt-toast-bg:       rgba(17, 24, 39, 0.94);
+  --vt-toast-text:     #DCE3EE;
+  --vt-modal-backdrop: rgba(4, 6, 12, 0.72);
+
+  /* Legacy violet aliases kept for any old references */
+  --accent-violet: #82B8F8;
+  --accent-indigo: #6B9FE8;
+  --accent-cyan:   #45F0AE;
+  --vt-violet:          var(--info);
+  --vt-violet-strong:   var(--info);
+}
+
+/* ============================================================
+   LIGHT THEME  (warm ivory · editorial · reference IMAGE 1)
+   ============================================================ */
+[data-theme="light"] {
+  /* ── Brand — stays identical ── */
+  --primary:   #0A0E17;
+  --secondary: #DCE3EE;
+  --accent:    #45F0AE;
+
+  /* ── Background ── */
+  --bg-primary:   #F5F1EC;
+  --bg-secondary: #EDE9E3;
+  --bg-tertiary:  #E5E1DB;
+
+  /* ── Glass ── */
+  --glass-primary:   rgba(255, 255, 255, 0.76);
+  --glass-secondary: rgba(255, 255, 255, 0.54);
+  --glass-subtle:    rgba(255, 255, 255, 0.38);
+  --glass-elevated:  rgba(255, 255, 255, 0.90);
+  --glass-nav:       rgba(255, 255, 255, 0.84);
+  --glass-strong:    rgba(255, 255, 255, 0.94);
+  --glass-modal:     rgba(255, 255, 255, 0.97);
+
+  --glass-fallback-card:   #FFFFFF;
+  --glass-fallback-subtle: #FBF9F6;
+  --glass-fallback-nav:    #FFFFFF;
+  --glass-fallback-strong: #FFFFFF;
+
+  --glass-border:         rgba(0, 0, 0, 0.08);
+  --glass-border-subtle:  rgba(0, 0, 0, 0.05);
+  --glass-highlight:      rgba(255, 255, 255, 0.98);
+  --glass-highlight-soft: rgba(255, 255, 255, 0.72);
+
+  /* ── Typography ── */
+  --text-primary:   #111111;
+  --text-secondary: rgba(17, 17, 17, 0.62);
+  --text-muted:     rgba(17, 17, 17, 0.42);
+
+  /* ── Accent (muted for light surface) ── */
+  --accent-primary:  #0E9A6E;
+  --accent-soft:     rgba(14, 154, 110, 0.08);
+  --accent-border:   rgba(14, 154, 110, 0.22);
+  --accent-glow:     rgba(14, 154, 110, 0.14);
+
+  --success: #1A8A5A;
+  --warning: #9A6010;
+  --danger:  #C23050;
+  --info:    #3A6FBF;
+
+  /* No ambient gradients — clean ivory */
+  --vt-ambient-1: transparent;
+  --vt-ambient-2: transparent;
+  --vt-ambient-3: transparent;
+  --vt-ambient-opacity: 0;
+
+  --vt-bg:             var(--bg-primary);
+  --vt-bg-2:           var(--bg-secondary);
+  --vt-bg-3:           var(--bg-tertiary);
+  --vt-surface:        var(--glass-primary);
+  --vt-surface-2:      var(--glass-secondary);
+  --vt-surface-nested: rgba(0, 0, 0, 0.032);
+  --vt-surface-input:  rgba(255, 255, 255, 0.86);
+  --vt-surface-glass:  var(--glass-strong);
+
+  --vt-line:           rgba(0, 0, 0, 0.07);
+  --vt-line-strong:    rgba(0, 0, 0, 0.11);
+  --vt-edge-highlight: var(--glass-highlight);
+
+  --vt-text:     var(--text-primary);
+  --vt-text-2:   var(--text-secondary);
+  --vt-muted:    var(--text-secondary);
+  --vt-faint:    var(--text-muted);
+  --vt-disabled: rgba(17, 17, 17, 0.26);
+
+  --vt-accent:        var(--accent-primary);
+  --vt-accent-soft:   var(--accent-soft);
+  --vt-accent-border: var(--accent-border);
+  --vt-gradient:      linear-gradient(115deg, #0E9A6E 0%, #3A6FBF 100%);
+  --vt-info:          var(--info);
+
+  --vt-privacy:        var(--accent-primary);
+  --vt-privacy-soft:   rgba(14, 154, 110, 0.07);
+  --vt-privacy-border: rgba(14, 154, 110, 0.20);
+
+  --vt-ok:          var(--success);
+  --vt-ok-soft:     rgba(26, 138, 90, 0.07);
+  --vt-ok-border:   rgba(26, 138, 90, 0.20);
+
+  --vt-warn:        var(--warning);
+  --vt-warn-soft:   rgba(154, 96, 16, 0.07);
+  --vt-warn-border: rgba(154, 96, 16, 0.20);
+
+  --vt-danger:        var(--danger);
+  --vt-danger-soft:   rgba(194, 48, 80, 0.07);
+  --vt-danger-border: rgba(194, 48, 80, 0.20);
+
+  --vt-trust-issuer:    var(--success);
+  --vt-trust-platform:  var(--info);
+  --vt-trust-extracted: var(--warning);
+  --vt-trust-zk:        var(--accent-primary);
+
+  --vt-auth-verified:   var(--success);
+  --vt-auth-issuer-rec: #0E7C6B;
+  --vt-auth-integrity:  var(--info);
+  --vt-auth-unverified: var(--warning);
+  --vt-auth-flagged:    var(--danger);
+
+  --vt-focus: rgba(14, 154, 110, 0.38);
+
+  /* Buttons — dark charcoal fill for light theme (matches IMAGE 1) */
+  --vt-btn-primary-bg:   #1A1A1A;
+  --vt-btn-primary-text: #FFFFFF;
+  --vt-btn-accent-bg:    linear-gradient(135deg, #0E9A6E 0%, #0C8460 100%);
+  --vt-btn-accent-text:  #FFFFFF;
+
+  --vt-shadow-sm: 0 2px 8px rgba(0,0,0,0.05), 0 1px 3px rgba(0,0,0,0.04);
+  --vt-shadow-md: 0 8px 24px rgba(0,0,0,0.07), 0 2px 6px rgba(0,0,0,0.04);
+  --vt-shadow-lg: 0 16px 48px rgba(0,0,0,0.10), 0 4px 12px rgba(0,0,0,0.05);
+
+  --vt-toast-bg:       rgba(26, 26, 26, 0.94);
+  --vt-toast-text:     #FFFFFF;
+  --vt-modal-backdrop: rgba(0, 0, 0, 0.24);
+
+  /* Legacy violet aliases */
+  --accent-violet: #3A6FBF;
+  --accent-cyan:   #0E9A6E;
+  --vt-violet:     var(--info);
+  --vt-violet-strong: var(--info);
+}
+
+/* ============================================================
+   TYPOGRAPHY, SPACING, RADII, LAYOUT  (theme-independent)
+   ============================================================ */
+:root {
+  /* Geist font stack */
+  --vt-family-display: "Geist", "Inter", system-ui, -apple-system, sans-serif;
+  --vt-family-ui:      "Geist", "Inter", system-ui, -apple-system, sans-serif;
+  --vt-family-mono:    "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* Serif kept for light-theme editorial moments */
+  --vt-family-serif:   Georgia, "Times New Roman", serif;
+
+  /* Radius scale (from spec) */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+
+  --vt-r-input:   var(--radius-sm);
+  --vt-r-card-sm: var(--radius-sm);
+  --vt-r-card:    var(--radius-md);
+  --vt-r-card-lg: var(--radius-lg);
+  --vt-r-modal:   var(--radius-xl);
+  --vt-r-full:    9999px;
+
+  /* Type scale */
+  --vt-size-display: clamp(2.4rem, 5vw, 4rem);
+  --vt-size-h1:    clamp(1.65rem, 2.8vw, 2.15rem);
+  --vt-size-h2:    clamp(1.2rem,  2vw,   1.45rem);
+  --vt-size-h3:    1rem;
+  --vt-size-h4:    0.9375rem;
+  --vt-size-body:  0.9375rem;
+  --vt-size-small: 0.8125rem;
+  --vt-size-caption: 0.75rem;
+  --vt-size-mono:  0.78rem;
+  --vt-size-label: 0.6875rem;
+
+  --vt-font-display: 700 clamp(2.4rem,5vw,3.6rem)/1.08 var(--vt-family-display);
+  --vt-font-h1:   700 30px/1.16 var(--vt-family-display);
+  --vt-font-h2:   700 21px/1.26 var(--vt-family-display);
+  --vt-font-h3:   600 16px/1.38 var(--vt-family-display);
+  --vt-font-h4:   600 15px/1.4  var(--vt-family-ui);
+  --vt-font-body: 400 15px/1.6  var(--vt-family-ui);
+  --vt-font-small:400 13px/1.5  var(--vt-family-ui);
+  --vt-font-caption: 600 12px/1.45 var(--vt-family-ui);
+  --vt-font-label: 600 11px/1.35 var(--vt-family-ui);
+  --vt-font-mono:  400 12.5px/1.55 var(--vt-family-mono);
+
+  /* Spacing */
+  --vt-s1:  4px;
+  --vt-s2:  8px;
+  --vt-s3:  12px;
+  --vt-s4:  16px;
+  --vt-s5:  20px;
+  --vt-s6:  24px;
+  --vt-s7:  32px;
+  --vt-s8:  40px;
+  --vt-s9:  48px;
+  --vt-s10: 64px;
+  --vt-s11: 96px;
+
+  /* Controls */
+  --vt-btn-h:    44px;
+  --vt-btn-h-sm: 36px;
+
+  /* Motion */
+  --vt-ease:     cubic-bezier(0.22, 1, 0.36, 1);
+  --vt-dur-fast: 140ms;
+  --vt-dur-med:  220ms;
+  --vt-dur-slow: 360ms;
+
+  /* Layout */
+  --vt-max:        1180px;
+  --vt-max-narrow: 840px;
+  --vt-max-auth:   460px;
+  --vt-nav-h:      68px;
+  --vt-gutter:     24px;
+  --vt-grid-cols:  3;
+
+  /* Z-index */
+  --vt-z-ambient: 0;
+  --vt-z-app:     1;
+  --vt-z-nav:     30;
+  --vt-z-popover: 40;
+  --vt-z-modal:   50;
+  --vt-z-toast:   60;
+}

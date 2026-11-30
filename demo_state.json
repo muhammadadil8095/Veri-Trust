@@ -1,0 +1,15 @@
+{
+  "student_id": "asha",
+  "student_password": "DemoStudent123",
+  "student_secret_hex": "e7a23cd6b41b14acb2d1923f806f05fc4155c114",
+  "admin_id": "demo-admin",
+  "admin_password": "DemoAdmin123",
+  "admin_secret_hex": "e32b1cf365895145ffd0fc213950917116db7495",
+  "admin_secret_base32": "4MVRZ43FRFIUL76Q7QQTSUEROELNW5EV",
+  "issuer_priv_hex": "e7fff1ec634eb601c3e6fe952e48a96d979157022fda04f05dd2ab7cd71fc4ba",
+  "issuer_pub_hex": "da4e5ce47cbd33cf8ad25f6b3deaf3903f34272a6fd823a20f13bc5e40149a2f",
+  "doc_id": "doc-000001",
+  "pending_request_id": "rq-7ebe9d388d50463f",
+  "shady_request_id": "rq-7a72154d95f749d5",
+  "fund_request_id": "rq-8d537a7456fb4ca8"
+}

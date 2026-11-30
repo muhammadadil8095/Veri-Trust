@@ -1,0 +1,248 @@
+{
+ "A": {
+  "scenarios": 47,
+  "engine": {
+   "correct_decision_pct": 100.0,
+   "false_acceptances": 0,
+   "false_rejections": 0
+  },
+  "static_baseline": {
+   "correct_decision_pct": 42.6,
+   "false_acceptances": 12,
+   "false_rejections": 6
+  },
+  "unnecessary_field_detection_pct": 100.0,
+  "unnecessary_scenarios": 18,
+  "prohibited_rejection_pct": 100.0,
+  "prohibited_scenarios": 5,
+  "mismatches_engine": [],
+  "mismatches_static": [
+   [
+    "qv: + home address",
+    "NEEDS_REVISION",
+    "PARTIAL_APPROVAL"
+   ],
+   [
+    "qv: + parent name and phone",
+    "NEEDS_REVISION",
+    "PARTIAL_APPROVAL"
+   ],
+   [
+    "qv: + password",
+    "REJECTED",
+    "PARTIAL_APPROVAL"
+   ],
+   [
+    "qv: + bank account number",
+    "REJECTED",
+    "PARTIAL_APPROVAL"
+   ],
+   [
+    "qv: + aadhaar (not even on document)",
+    "REJECTED",
+    "PARTIAL_APPROVAL"
+   ],
+   [
+    "qv: requester not approved",
+    "REJECTED",
+    "APPROVED"
+   ],
+   [
+    "qv: wrong requester role",
+    "REJECTED",
+    "APPROVED"
+   ],
+   [
+    "qv: purpose belongs to other document type",
+    "REJECTED",
+    "INCOMPLETE_DOCUMENT"
+   ],
+   [
+    "qv: unknown document type",
+    "REJECTED",
+    "APPROVED"
+   ],
+   [
+    "qv: raw percentage not needed",
+    "NEEDS_REVISION",
+    "PARTIAL_APPROVAL"
+   ],
+   [
+    "qv: optional absent from document",
+    "APPROVED",
+    "PARTIAL_APPROVAL"
+   ],
+   [
+    "sch: threshold result only",
+    "APPROVED",
+    "NEEDS_REVISION"
+   ],
+   [
+    "sch: raw percentage refused",
+    "NEEDS_REVISION",
+    "APPROVED"
+   ],
+   [
+    "sch: threshold + parent name",
+    "PARTIAL_APPROVAL",
+    "NEEDS_REVISION"
+   ],
+   [
+    "sch: threshold + optional cgpa threshold",
+    "APPROVED",
+    "NEEDS_REVISION"
+   ],
+   [
+    "sch: threshold + raw cgpa",
+    "PARTIAL_APPROVAL",
+    "NEEDS_REVISION"
+   ],
+   [
+    "sch: threshold + password",
+    "REJECTED",
+    "NEEDS_REVISION"
+   ],
+   [
+    "sch: recruiter cannot use scholarship purpose",
+    "REJECTED",
+    "NEEDS_REVISION"
+   ],
+   [
+    "sch: threshold on unrelated field",
+    "PARTIAL_APPROVAL",
+    "NEEDS_REVISION"
+   ],
+   [
+    "sch: arbitrary threshold 62.5",
+    "APPROVED",
+    "NEEDS_REVISION"
+   ],
+   [
+    "int: + raw cgpa",
+    "PARTIAL_APPROVAL",
+    "APPROVED"
+   ],
+   [
+    "int: + cgpa threshold",
+    "APPROVED",
+    "PARTIAL_APPROVAL"
+   ],
+   [
+    "int: institution role not permitted",
+    "REJECTED",
+    "APPROVED"
+   ],
+   [
+    "id: + home address",
+    "NEEDS_REVISION",
+    "PARTIAL_APPROVAL"
+   ],
+   [
+    "id: + phone",
+    "NEEDS_REVISION",
+    "PARTIAL_APPROVAL"
+   ],
+   [
+    "id: + password",
+    "REJECTED",
+    "PARTIAL_APPROVAL"
+   ],
+   [
+    "id: scholarship provider role",
+    "REJECTED",
+    "APPROVED"
+   ]
+  ]
+ },
+ "B": {
+  "cases": 20,
+  "accuracy_pct": 100.0,
+  "false_verifications": 0,
+  "failures": []
+ },
+ "B_ocr": {
+  "field_accuracy_pct": {
+   "clean": 100.0,
+   "jpeg_q40": 100.0,
+   "noise_s12": 100.0,
+   "rotate_1.5deg": 100.0
+  },
+  "records": 12,
+  "fields_per_record": 6
+ },
+ "C": {
+  "attacks": 27,
+  "blocked": 27,
+  "failures": []
+ },
+ "D": {
+  "flows": 60,
+  "submitted": 60,
+  "released": 23,
+  "fetched": 23,
+  "ok_subset": 23,
+  "ok_no_leak": 23,
+  "ok_receipt": 23,
+  "ok_issuer": 23,
+  "ok_refusal": 49,
+  "refused_checks": 49,
+  "ok_expiry": 11,
+  "expiry_checks": 11,
+  "audit_chain_valid": true,
+  "audit_events": 237
+ },
+ "E": {
+  "honest": {
+   "mean_score": 0.024,
+   "levels": {
+    "LOW": 20,
+    "ELEVATED": 0,
+    "HIGH": 0
+   }
+  },
+  "sloppy": {
+   "mean_score": 0.056,
+   "levels": {
+    "LOW": 20,
+    "ELEVATED": 0,
+    "HIGH": 0
+   }
+  },
+  "abusive": {
+   "mean_score": 0.341,
+   "levels": {
+    "LOW": 0,
+    "ELEVATED": 4,
+    "HIGH": 16
+   }
+  },
+  "three_prohibited_requests": {
+   "level": "HIGH",
+   "basis": "REPEATED_PROHIBITED_ATTEMPTS"
+  }
+ },
+ "F": {
+  "trials": 10,
+  "survival_pct": {
+   "none": 100.0,
+   "jpeg q90": 100.0,
+   "jpeg q75": 100.0,
+   "jpeg q60": 100.0,
+   "jpeg q50": 100.0,
+   "jpeg q40": 100.0,
+   "noise s=2": 100.0,
+   "noise s=8": 100.0,
+   "blur r=0.5": 100.0,
+   "blur r=1.0": 100.0,
+   "resize 0.9": 0.0,
+   "resize 0.5": 0.0,
+   "crop 5px": 0.0,
+   "crop 16px": 0.0,
+   "screenshot-like (0.5x + jpeg70)": 0.0
+  },
+  "end_to_end_pdf_trace_pct": 100.0,
+  "false_positives_of_200": 0,
+  "psnr_vs_plain_raster_db": 29.7,
+  "psnr_vs_tint_only_db": 39.8
+ }
+}

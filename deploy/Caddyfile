@@ -1,0 +1,6 @@
+# HTTPS reverse proxy for VeriTrust (Caddy obtains certificates automatically).
+# Replace veritrust.example.edu with your domain; run: caddy run --config deploy/Caddyfile
+veritrust.example.edu {
+    reverse_proxy 127.0.0.1:5000
+    header Strict-Transport-Security "max-age=31536000"
+}

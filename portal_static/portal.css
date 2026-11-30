@@ -1,0 +1,183 @@
+/* ============================================================
+   VeriTrust — Receiver Portal Spatial Glass Layouts
+   Strict CSP safe (default-src 'none'; style-src 'self'):
+   no inline style attributes or data URIs needed anywhere.
+   ============================================================ */
+
+.ok {
+  color: var(--vt-ok);
+  font-weight: 600;
+}
+
+.bad {
+  color: var(--vt-danger);
+  font-weight: 600;
+}
+
+.vt-portal-hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vt-s4);
+  padding: var(--vt-s6);
+  border-radius: var(--vt-r-card);
+}
+
+.vt-portal-hero h1 {
+  font-size: clamp(1.35rem, 2.5vw, 1.8rem);
+  margin: 4px 0 6px;
+}
+
+.vt-portal-hero p {
+  margin: 0;
+  color: var(--vt-muted);
+  font-size: var(--vt-size-small);
+}
+
+.vt-portal-keys {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--vt-s3);
+}
+
+.vt-key-tile {
+  padding: var(--vt-s3) var(--vt-s4);
+  border-radius: var(--vt-r-card-sm);
+  background: var(--glass-secondary);
+  border: 1px solid var(--glass-border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vt-s3);
+}
+
+.vt-key-val {
+  font-family: var(--vt-family-mono);
+  font-size: 12px;
+  color: var(--vt-text-2);
+  margin-top: 2px;
+}
+
+@media (max-width: 640px) {
+  .vt-portal-keys {
+    grid-template-columns: 1fr;
+  }
+}
+
+.vt-portal-section {
+  scroll-margin-top: calc(var(--vt-nav-h) + var(--vt-s6));
+}
+
+.vt-portal-lead {
+  color: var(--vt-muted);
+  margin: 0 0 var(--vt-s3);
+  font-size: var(--vt-size-small);
+}
+
+.vt-preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--vt-s2);
+  margin-bottom: var(--vt-s2);
+}
+
+.vt-portal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vt-s2);
+  margin-top: var(--vt-s2);
+}
+
+.vt-portal-actions .btn {
+  margin: 0;
+}
+
+.vt-portal-feedback {
+  margin-top: var(--vt-s3);
+}
+
+.vt-portal-out {
+  margin-top: var(--vt-s4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--vt-s4);
+}
+
+.vt-portal-result-card {
+  padding: var(--vt-s5);
+  border-radius: var(--vt-r-card-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--vt-s4);
+}
+
+.vt-portal-result-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vt-s2);
+  padding-bottom: var(--vt-s3);
+  border-bottom: 1px solid var(--vt-line);
+}
+
+.vt-portal-note {
+  display: flex;
+  gap: var(--vt-s3);
+  align-items: flex-start;
+  padding: var(--vt-s4);
+  border-radius: var(--vt-r-card-sm);
+  color: var(--vt-muted);
+  font-size: var(--vt-size-small);
+}
+
+.vt-portal-note .vt-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--vt-privacy);
+  box-shadow: 0 0 8px var(--vt-privacy);
+  margin-top: 6px;
+}
+
+.vt-portal-dl-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vt-s3);
+  padding: var(--vt-s4);
+  border-radius: var(--vt-r-card-sm);
+  background: var(--vt-privacy-soft);
+  border: 1px solid var(--vt-privacy-border);
+}
+
+.vt-portal-dl-bar .btn {
+  margin: 0;
+}
+
+.vt-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vt-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: var(--vt-r-full);
+  background: var(--vt-surface-nested);
+  border: 1px solid var(--vt-line);
+  font-family: var(--vt-family-mono);
+  font-size: 11.5px;
+  color: var(--vt-text-2);
+}
+
+@media (max-width: 560px) {
+  .vt-portal-actions .btn,
+  .vt-portal-dl-bar .btn {
+    width: 100%;
+  }
+}

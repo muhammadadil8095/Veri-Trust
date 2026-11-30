@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VeriTrust</title>
+<meta name="description" content="VeriTrust — privacy-first document authenticity and selective disclosure. Genuine. Necessary. Authorized.">
+<!-- Geist font — bundled via Google Fonts compatible CDN -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="/static/veritrust-design-tokens.css">
+<link rel="stylesheet" href="/static/vt-shell.css">
+<link rel="stylesheet" href="/static/veritrust-responsive.css">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="vt-ambient" aria-hidden="true"></div>
+<div class="vt-ambient-wash" aria-hidden="true"></div>
+
+<div class="vt-app">
+  <header class="vt-header">
+    <div class="vt-header-inner">
+      <a class="vt-brand" href="#home" id="brandLink" aria-label="VeriTrust home">
+        <svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true">
+          <path d="M17 3 L29 8 V17 C29 24 23 29 17 31 C11 29 5 24 5 17 V8 Z" stroke="#45F0AE" stroke-width="2" fill="rgba(69,240,174,0.14)"/>
+          <path d="M12 17 L16 21 L23 13" stroke="#DCE3EE" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="23" cy="13" r="2.4" fill="#45F0AE"/>
+        </svg>
+        <span class="vt-brand-text">
+          <span class="vt-brand-name">VeriTrust</span>
+          <span class="vt-brand-tag">Genuine · Necessary · Authorized</span>
+        </span>
+      </a>
+
+      <nav class="vt-nav-pill" id="nav" aria-label="Primary navigation">
+        <button type="button" class="vt-nav-btn active" data-view="home">Home</button>
+        <button type="button" class="vt-nav-btn" data-view="student">Student</button>
+        <button type="button" class="vt-nav-btn" data-view="admin">Administrator</button>
+        <button type="button" class="vt-nav-btn" data-view="receiver">Receivers</button>
+      </nav>
+
+      <div class="vt-header-actions">
+        <button type="button" class="vt-theme-toggle" id="themeToggle" aria-label="Switch theme"></button>
+        <div class="vt-account-wrap is-hidden" id="accountWrap">
+          <button type="button" class="vt-account-btn" id="accountBtn" aria-expanded="false" aria-haspopup="menu">
+            <span class="vt-account-dot" aria-hidden="true"></span>
+            <span id="accountId"></span>
+            <span class="vt-account-role" id="accountRole"></span>
+          </button>
+          <div class="vt-account-menu glass-strong" id="accountMenu" role="menu"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="vt-main">
+    <main id="app" class="vt-page" aria-live="polite"></main>
+  </div>
+</div>
+
+<nav class="vt-bottom-nav" id="bottomNav" aria-label="Primary navigation (mobile)">
+  <button type="button" class="vt-nav-btn active" data-view="home">Home</button>
+  <button type="button" class="vt-nav-btn" data-view="student">Student</button>
+  <button type="button" class="vt-nav-btn" data-view="admin">Admin</button>
+  <button type="button" class="vt-nav-btn" data-view="receiver">Receivers</button>
+</nav>
+
+<div class="vt-modal-back" id="vtModal" role="dialog" aria-modal="true" aria-labelledby="vtModalTitle">
+  <div class="vt-modal-card">
+    <div class="vt-modal-head">
+      <h2 id="vtModalTitle"></h2>
+      <button type="button" class="btn secondary sm" id="vtModalCloseX" aria-label="Close modal">✕</button>
+    </div>
+    <div id="vtModalBody"></div>
+    <div class="vt-modal-foot" id="vtModalFoot">
+      <button type="button" class="btn secondary sm" id="vtModalClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="vt-toast" role="status" aria-live="polite"></div>
+
+<script src="/static/vt-shell.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

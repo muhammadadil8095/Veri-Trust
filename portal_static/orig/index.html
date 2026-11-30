@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VeriTrust Receiver Portal</title><link rel="stylesheet" href="/portal/portal.css"></head>
+<body><header><h1>VeriTrust &middot; Receiver Portal</h1><p id="me" class="muted"></p></header>
+<main>
+<section><h2>1. Register this organisation</h2>
+ <label>Organisation name <input id="org"></label>
+ <label>Category <select id="cat"><option>recruiter</option><option>scholarship_provider</option><option>educational_institution</option></select></label>
+ <button id="btn-reg">Register (an administrator must approve)</button></section>
+<section><h2>2. Request a disclosure</h2>
+ <label>Student ID <input id="student"></label>
+ <label>Document ID <input id="doc" placeholder="doc-000001"></label>
+ <label>Document type <input id="dtype" value="academic_document"></label>
+ <label>Purpose <input id="purpose" value="qualification_verification"></label>
+ <label>Fields (comma-separated) <input id="fields" value="student_name, degree, university, graduation_year"></label>
+ <button id="btn-req">Send signed request</button></section>
+<section><h2>3. Status and verified result</h2>
+ <label>Request ID <input id="rid"></label>
+ <button id="btn-status">Check status</button> <button id="btn-fetch">Fetch and verify</button>
+ <div id="out"></div></section>
+</main><div id="toast" role="status"></div>
+<script src="/portal/portal.js"></script></body></html>

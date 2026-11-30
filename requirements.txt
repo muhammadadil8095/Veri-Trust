@@ -1,0 +1,17 @@
+# Runtime
+Flask==3.1.3
+Werkzeug==3.1.9
+cryptography==50.0.1
+Pillow==12.3.0
+numpy==2.5.3
+scipy==1.18.1
+reportlab==5.0.1
+pypdf==6.17.0
+pytesseract==0.3.13
+# Evaluation charts only
+matplotlib==3.11.2
+# Optional: browser UI test
+# playwright==1.63.0
+#
+# System packages (not pip):  tesseract-ocr  and  poppler-utils (provides pdftoppm)
+#   Debian/Ubuntu:  sudo apt install tesseract-ocr poppler-utils

@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+veritrust.db
+veritrust_keys.json
+issuers/
+*.key
+.venv/
