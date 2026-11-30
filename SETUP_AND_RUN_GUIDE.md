@@ -28,10 +28,9 @@ This guide explains how to clone the repository, install dependencies, and run *
 ## 2. Clone the Repository
 
 ```bash
-git clone <YOUR_GITHUB_REPO_URL>
-cd Mini
+git clone https://github.com/muhammadadil8095/Veri-Trust.git
+cd Veri-Trust
 ```
-*(Replace `<YOUR_GITHUB_REPO_URL>` and folder name if you cloned into a different directory.)*
 
 ---
 
