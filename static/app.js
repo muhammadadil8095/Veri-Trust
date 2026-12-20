@@ -7,8 +7,11 @@ const state = {
   view: "home",
   student: null,
   admin: null,
+  issuer: null,
+  org: null,
   sub: "dashboard",
   authMode: "signin",
+  orgAuthMode: "signin",
   docUploadMode: "credential",
   docFilter: "ALL",
   docQuery: "",
@@ -20,7 +23,9 @@ const state = {
   recvQuery: "",
   pendingCount: null,
   open: null,
-  adminSub: "overview"
+  adminSub: "overview",
+  issuerSub: "credentials",
+  orgSub: "overview"
 };
 
 let renderSeq = 0;
@@ -278,17 +283,17 @@ function landingView() {
   const heroCopy = el("div", { class: "vt-hero-copy" },
     el("span", { class: "vt-hero-pill" },
       el("span", { class: "vt-dot" }),
-      "Genuine · Necessary · Authorized"),
+      "VerityGrid Campus · Trust Before You Share"),
     el("h1", { class: "vt-hero-title" },
-      "Verify what matters.",
+      "One building.",
       el("br"),
-      "Share only what is ",
-      el("span", { class: "vt-gradient-text" }, "necessary.")),
+      el("span", { class: "vt-gradient-text" }, "Two doors.")),
     el("p", { class: "vt-hero-sub" },
-      "VeriTrust proves academic credentials are genuine, enforces purpose-bound necessity policies, and releases only the exact claims you authorize."),
+      "A privacy-first digital trust platform for issuing, sharing, receiving, and verifying trusted information — backed by one database, one audit record book, and one Campus Admin."),
     el("div", { class: "vt-hero-cta" },
-      el("button", { class: "btn accent", onclick: go("student") }, "Get Started"),
-      el("a", { class: "btn secondary", href: "#how-it-works" }, "Explore How It Works")));
+      el("button", { class: "btn accent", onclick: go("student") }, "Door 1: I Send (Campus)"),
+      el("button", { class: "btn secondary", onclick: go("org") }, "Door 2: I Receive (Organisation)"),
+      el("button", { class: "btn secondary", onclick: go("verify") }, "Public Verify")));
 
   const previewRow = (k, v, trust, withheld = false) =>
     el("div", { class: "vt-preview-row" + (withheld ? " withheld" : "") },
@@ -376,12 +381,25 @@ function landingView() {
 
   const roles = el("section", { class: "vt-section", id: "enter-veritrust" },
     el("div", { class: "vt-section-intro" },
-      el("p", { class: "vt-label" }, "Enter VeriTrust"),
-      el("h2", {}, "Choose your workspace")),
-    el("div", { class: "vt-entry-grid" },
-      entryCard("Students", "Student Workspace", "Manage signed credentials, scan legacy documents, review consent requests, and audit who accessed your claims.", "Open student workspace", go("student"), true),
-      entryCard("Administrators", "Admin Console", "Approve receiver organisations, version disclosure policies, manage issuer trust, verify audit chains, and trace leaks.", "Administrator sign in", go("admin")),
-      entryCard("Receivers", "Receiver Portal & SDK", "Connect via the separate local receiver gateway (port 5001) where your private decryption keys never leave your machine.", "Explore receiver portal", go("receiver"))));
+      el("p", { class: "vt-label" }, "One building · Two doors"),
+      el("h2", {}, "Walk through your door")),
+    el("div", { class: "vt-bento-2" },
+      el("div", { class: "card glass" },
+        el("p", { class: "vt-label" }, "Door 1 · Campus Side"),
+        el("h2", {}, "I SEND"),
+        el("p", { class: "muted" }, "Campus Issuer signs genuine credentials. Students apply to openings and approve, narrow, or reject disclosures. Campus Admin governs approvals and policies."),
+        el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin-top:14px" },
+          el("button", { class: "btn accent sm", onclick: go("student") }, "Student Workspace →"),
+          el("button", { class: "btn secondary sm", onclick: go("issuer") }, "Campus Issuer →"),
+          el("button", { class: "btn secondary sm", onclick: go("admin") }, "Campus Admin →"))),
+      el("div", { class: "card glass" },
+        el("p", { class: "vt-label" }, "Door 2 · Organisation Side"),
+        el("h2", {}, "I RECEIVE"),
+        el("p", { class: "muted" }, "Approved companies, colleges, banks, and scholarship trusts request only necessary fields, open encrypted or PNG-stego packages, and inspect four-state Trust Reports."),
+        el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin-top:14px" },
+          el("button", { class: "btn accent sm", onclick: go("org") }, "Organisation Sign In / Register →"),
+          el("button", { class: "btn secondary sm", onclick: go("receiver") }, "Local Receiver Portal (:5001) →"),
+          el("button", { class: "btn secondary sm", onclick: go("verify") }, "Public Verify →")))));
 
   return el("div", { class: "vt-landing" }, hero, how, arch, honest, roles);
 }
@@ -536,8 +554,72 @@ async function studentHome() {
   const t = state.student.token;
   if (state.sub === "dashboard") return [await dashboardView(t)];
   if (state.sub === "documents") return [await documentsView(t)];
+  if (state.sub === "openings") return [await studentOpeningsView(t)];
   if (state.sub === "requests") return [await requestsView(t)];
   return [await activityView(t)];
+}
+
+async function studentOpeningsView(t) {
+  const [openings, apps, docs] = await Promise.all([
+    api("/api/student/openings", { token: t }),
+    api("/api/student/applications", { token: t }),
+    api("/api/student/documents", { token: t })
+  ]);
+  const shareableDocs = docs.filter(d => d.shareable && !d.superseded);
+  const codeInp = input("Opening code", "opn-code", { placeholder: "e.g. OPN-ACME01" });
+  const docSel = el("select", { id: "opn-doc" },
+    ...(shareableDocs.length
+      ? shareableDocs.map(d => el("option", { value: d.id }, `${d.id} · ${d.document_type} (${d.authenticity.status})`))
+      : [el("option", { value: "" }, "No eligible document available")]));
+  const applyBtn = el("button", { class: "btn accent" }, "Apply with selected document");
+  applyBtn.onclick = withBusy(applyBtn, "Submitting application…", guard(async () => {
+    const code = val("opn-code");
+    const docId = val("opn-doc");
+    if (!code || !docId) throw new Error("Enter an opening code and select a valid document.");
+    await api("/api/student/applications", { method: "POST", token: t, body: { opening_code: code, document_id: docId } });
+    toast("Application submitted", "ok");
+    render();
+  }));
+
+  const applyCard = el("div", { class: "card" },
+    el("h2", {}, "Apply to an approved opening"),
+    el("p", { class: "muted" }, "Organisations cannot search or enumerate students. You initiate the relationship by applying with an opening code."),
+    el("div", { class: "row" }, codeInp, el("div", {}, el("label", { for: "opn-doc" }, "Credential / document to link"), docSel)),
+    applyBtn);
+
+  const openingsCard = el("div", { class: "card" },
+    el("h2", {}, "Approved organisation openings"),
+    openings.length
+      ? el("div", { class: "vt-table-wrap" },
+          el("table", { class: "vt-table" },
+            el("tr", {}, ...["Code", "Organisation", "Title", "Purpose", "Document", ""].map(h => el("th", {}, h))),
+            ...openings.map(o => el("tr", {},
+              el("td", { class: "mono" }, o.opening_code),
+              el("td", {}, el("strong", {}, o.org_name), el("div", { class: "muted", style: "font-size:12px" }, o.category.replaceAll("_", " "))),
+              el("td", {}, o.title),
+              el("td", {}, o.purpose.replaceAll("_", " ")),
+              el("td", {}, o.document_type.replaceAll("_", " ")),
+              el("td", {}, el("button", {
+                class: "btn secondary sm",
+                onclick: () => { const c = document.getElementById("opn-code"); if (c) c.value = o.opening_code; toast("Code filled: " + o.opening_code, "ok"); }
+              }, "Use code"))))))
+      : emptyState("No active openings", "Approved organisations can publish recruitment, scholarship, transfer, or financial openings.", iconInbox(20)));
+
+  const appsCard = el("div", { class: "card" },
+    el("h2", {}, "Your submitted applications"),
+    apps.length
+      ? el("div", { class: "vt-table-wrap" },
+          el("table", { class: "vt-table" },
+            el("tr", {}, ...["App ID", "Opening", "Organisation", "Document", "Status"].map(h => el("th", {}, h))),
+            ...apps.slice().reverse().map(a => el("tr", {},
+              el("td", { class: "mono" }, a.application_id),
+              el("td", {}, a.opening_title, el("div", { class: "mono muted" }, a.opening_code)),
+              el("td", {}, a.org_name),
+              el("td", { class: "mono" }, a.document_id),
+              el("td", {}, badge(a.status, statusKind(a.status)))))))
+      : emptyState("No applications yet", "Apply to an opening above to let that organisation request verification.", iconDoc(20)));
+
+  return el("div", { class: "vt-workspace" }, applyCard, openingsCard, appsCard);
 }
 
 function statCard(label, value, sub, iconNode, accentClass = "") {
@@ -879,9 +961,11 @@ async function documentsView(t) {
           el("div", {},
             el("div", { style: "display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap" },
               el("div", {},
-                el("p", { class: "vt-label" }, d.source === "credential" ? "Signed credential" : "Legacy scan"),
+                el("p", { class: "vt-label" }, (d.source === "credential" ? "Signed credential" : "Legacy scan") + " · v" + (d.version || 1)),
                 el("h2", { style: "margin:4px 0 0;font-size:18px" }, d.document_type.replaceAll("_", " "))),
-              badge(authStatusLabel(st), statusKind(st))),
+              el("div", { style: "display:flex;gap:6px;flex-wrap:wrap" },
+                badge(authStatusLabel(st), statusKind(st)),
+                d.superseded ? badge("Superseded", "bad") : null)),
             el("div", { class: "vt-doc-meta", style: "margin-top:12px" },
               el("div", {}, el("span", { class: "vt-label" }, "Document ID"), el("div", { class: "mono" }, d.id)),
               el("div", {}, el("span", { class: "vt-label" }, "Issuer"), el("div", {}, d.issuer_id || "—")),
@@ -1069,6 +1153,9 @@ async function reviewView(t, id) {
     id: "dur", class: "vt-dur-input", type: "number", min: "1",
     max: String(r.max_duration_days), value: String(r.default_duration_days)
   });
+  const deliverySel = el("select", { id: "deliv-mode", style: "max-width:260px" },
+    el("option", { value: "normal" }, "Normal Encrypted Package"),
+    el("option", { value: "image" }, "Deliver as Image (PNG Steganography)"));
 
   const syncSummary = () => {
     const selectedCount = Object.values(boxes).filter(b => b.checked).length;
@@ -1168,10 +1255,11 @@ async function reviewView(t, id) {
     approveBtn.onclick = withBusy(approveBtn, "Signing & encrypting…", guard(async () => {
       const fields = Object.entries(boxes).filter(([, b]) => b.checked).map(([n]) => n);
       const days = parseInt(durInput.value, 10);
+      const dmode = val("deliv-mode") || "normal";
       const out = await api("/api/student/requests/" + encodeURIComponent(id) + "/decision", {
-        method: "POST", token: t, body: { approve: true, approved_fields: fields, duration_days: days }
+        method: "POST", token: t, body: { approve: true, approved_fields: fields, duration_days: days, delivery_mode: dmode }
       });
-      toast("Approved! Receipt #" + out.receipt_number, "ok");
+      toast("Approved! Receipt #" + out.receipt_number + (dmode === "image" ? " (PNG stego ready)" : ""), "ok");
       state.open = null;
       render();
     }));
@@ -1192,7 +1280,8 @@ async function reviewView(t, id) {
         el("div", { class: "vt-dur-row" },
           el("span", { class: "muted", style: "font-size:13px" }, "Duration (days, max " + r.max_duration_days + "):"),
           durInput,
-          ...presetBtns)),
+          ...presetBtns,
+          deliverySel)),
       el("div", { class: "vt-decision-actions" }, rejectBtn, approveBtn));
   } else if (r.status === "RELEASED") {
     const revokeBtn = el("button", {
@@ -1315,8 +1404,29 @@ async function adminHome() {
   if (state.adminSub === "policies") return [adminPolicyView(t, pols)];
   if (state.adminSub === "trust") return [await adminTrustView(t)];
   if (state.adminSub === "audit") return [await adminAuditView(t)];
+  if (state.adminSub === "security") return [await adminSecurityView(t)];
   if (state.adminSub === "trace") return [adminTraceView(t)];
   return [await adminOverviewView(t, ov, go)];
+}
+
+async function adminSecurityView(t) {
+  const events = await api("/api/admin/security-events", { token: t });
+  return el("div", { class: "card" },
+    el("div", { class: "vt-card-head" },
+      el("h2", {}, "Security & verification events"),
+      badge(events.length + " recent", events.length ? "warn" : "ok")),
+    el("p", { class: "muted" }, "Failed logins, organisation suspensions/revocations, credential revocations, leak traces, and public content checks."),
+    events.length
+      ? el("div", { class: "vt-table-wrap" },
+          el("table", { class: "vt-table" },
+            el("tr", {}, ...["#", "Time", "Actor", "Action", "Details"].map(h => el("th", {}, h))),
+            ...events.slice().reverse().map(e => el("tr", {},
+              el("td", { class: "mono muted" }, "#" + e.event_id),
+              el("td", { class: "muted vt-col-nowrap" }, fmtTime(e.timestamp)),
+              el("td", {}, e.actor_id),
+              el("td", {}, badge(e.action, statusKind(e.action))),
+              el("td", { class: "mono muted vt-col-details" }, JSON.stringify(e.details || {}))))))
+      : emptyState("No security alerts recorded", "Failed authentication and governance events appear here automatically.", iconShield(20)));
 }
 
 async function adminOverviewView(t, ov, go) {
@@ -1436,11 +1546,17 @@ function adminReceiversView(t, ov) {
                 el("button", { class: "btn accent sm", onclick: ask(r, "approve", "Approve", `Approve ${r.org_name}? Future requests will be evaluated under policy and overreach tracked.`) }, "Approve"),
                 el("button", { class: "btn secondary sm", onclick: ask(r, "reject", "Reject", `Reject ${r.org_name}? It will be blocked from making requests.`) }, "Reject"))
             : r.status === "APPROVED"
-              ? el("button", { class: "btn danger sm", onclick: ask(r, "revoke", "Revoke", `Revoke approval for ${r.org_name}? Future requests will be refused immediately.`) }, "Revoke")
-              : el("span", { class: "muted" }, "No actions"))))));
+              ? el("div", { class: "vt-actions", style: "display:flex;gap:6px;flex-wrap:wrap" },
+                  el("button", { class: "btn secondary sm", onclick: ask(r, "suspend", "Suspend", `Temporarily suspend ${r.org_name}? It will be blocked from new requests or package access until reactivated.`) }, "Suspend"),
+                  el("button", { class: "btn danger sm", onclick: ask(r, "revoke", "Revoke", `Permanently revoke approval for ${r.org_name}? Future requests will be refused immediately.`) }, "Revoke"))
+              : r.status === "SUSPENDED"
+                ? el("div", { class: "vt-actions", style: "display:flex;gap:6px;flex-wrap:wrap" },
+                    el("button", { class: "btn accent sm", onclick: ask(r, "reactivate", "Reactivate", `Reactivate ${r.org_name}?`) }, "Reactivate"),
+                    el("button", { class: "btn danger sm", onclick: ask(r, "revoke", "Revoke", `Permanently revoke ${r.org_name}?`) }, "Revoke"))
+                : el("span", { class: "muted" }, "No actions"))))));
   };
 
-  const filters = [["ALL", "All"], ["PENDING", "Pending"], ["APPROVED", "Approved"], ["REJECTED", "Rejected"], ["REVOKED", "Revoked"]];
+  const filters = [["ALL", "All"], ["PENDING", "Pending"], ["APPROVED", "Approved"], ["SUSPENDED", "Suspended"], ["REJECTED", "Rejected"], ["REVOKED", "Revoked"]];
   const filterGroup = el("div", { class: "vt-seg" });
   const buildFilters = () => {
     filterGroup.replaceChildren(...filters.map(([c, l]) =>
@@ -1728,7 +1844,31 @@ async function adminTrustView(t) {
       }
     }, "Revoke credential"));
 
-  return el("div", { class: "vt-workspace" }, registerCard, issuerListCard, legacyCard, revokeCard);
+  const iuOut = el("div", { id: "iu-out" });
+  const iuBtn = el("button", { class: "btn accent" }, "Create Campus Issuer account");
+  iuBtn.onclick = withBusy(iuBtn, "Creating issuer…", guard(async () => {
+    const r = await api("/api/admin/issuer-users", {
+      method: "POST", token: t,
+      body: { user_id: val("iu-uid"), password: document.getElementById("iu-pw").value, issuer_id: val("iu-iid") }
+    });
+    toast("Campus Issuer '" + r.user_id + "' created", "ok");
+    iuOut.replaceChildren(el("div", { class: "vt-secret-box" },
+      el("strong", {}, "Issuer TOTP Secret (shown once): "),
+      el("span", { class: "mono" }, r.totp_secret_base32),
+      el("button", { type: "button", class: "btn secondary sm", onclick: () => copyText(r.totp_secret_base32, "TOTP secret copied") }, "Copy")));
+  }));
+
+  const issuerUserCard = el("div", { class: "card" },
+    el("h2", {}, "Create Campus Issuer login (Door 1)"),
+    el("p", { class: "muted" }, "Creates an authenticated Campus Issuer account with a server-side sealed Ed25519 signing key. Private keys never enter the browser."),
+    el("div", { class: "row" },
+      input("Issuer User ID", "iu-uid", { placeholder: "e.g. registrar1" }),
+      input("Institution Issuer ID", "iu-iid", { placeholder: "e.g. vtu" }),
+      passwordInput("Password (10+ chars)", "iu-pw", { placeholder: "Minimum 10 characters" })),
+    iuBtn,
+    iuOut);
+
+  return el("div", { class: "vt-workspace" }, issuerUserCard, registerCard, issuerListCard, legacyCard, revokeCard);
 }
 
 async function adminAuditView(t) {
@@ -1876,6 +2016,488 @@ function receiverView() {
         el("div", { class: "note privacy" }, "A disclosure never contains fields the policy excluded or the student unchecked. Each copy carries a traceable receipt watermark."))));
 }
 
+// -------------------------------------------------- Campus Issuer (Door 1) --
+function issuerAuthView() {
+  const errBox = el("div", { class: "note bad is-hidden" });
+  const showErr = msg => { errBox.textContent = msg; errBox.classList.remove("is-hidden"); };
+  const btn = el("button", { type: "submit", class: "btn accent" }, "Sign in as Campus Issuer");
+  const form = el("form", {
+    onsubmit: async e => {
+      e.preventDefault();
+      errBox.classList.add("is-hidden");
+      const uid = val("is-auth-id");
+      const pw = document.getElementById("is-auth-pw").value;
+      const otp = val("is-auth-otp");
+      if (!uid || !pw || otp.length !== 6) {
+        showErr("Enter your Issuer User ID, password, and 6-digit authenticator code.");
+        return;
+      }
+      await withBusy(btn, "Signing in…", guard(async () => {
+        const r = await api("/api/issuer/login", { method: "POST", body: { user_id: uid, password: pw, otp } });
+        state.issuer = { id: uid, issuer_id: r.issuer_id, token: r.session_token };
+        state.issuerSub = "credentials";
+        toast("Campus Issuer session active", "ok");
+        render();
+      }, showErr))();
+    }
+  },
+  input("Issuer User ID", "is-auth-id", { placeholder: "registrar1" }),
+  passwordInput("Password", "is-auth-pw", { placeholder: "Password" }),
+  input("6-digit authenticator code", "is-auth-otp", { class: "vt-otp-input", inputmode: "numeric", maxlength: "6", placeholder: "000000" }),
+  btn);
+
+  return el("div", { class: "vt-auth" },
+    el("div", { class: "vt-auth-head" },
+      triadSeal(44),
+      el("p", { class: "vt-label" }, "Door 1 · Campus Issuer"),
+      el("h1", {}, "Campus Issuer sign in"),
+      el("p", {}, "Issue and correct Ed25519-signed student credentials. Signing keys stay on the server.")),
+    el("div", { class: "vt-auth-card glass-strong" }, errBox, form));
+}
+
+async function issuerHome() {
+  const t = state.issuer.token;
+  const creds = await api("/api/issuer/credentials", { token: t });
+
+  const issueErr = el("div", { class: "note bad is-hidden" });
+  const issueBtn = el("button", { class: "btn accent" }, "Sign & issue credential");
+  issueBtn.onclick = withBusy(issueBtn, "Signing with Ed25519…", guard(async () => {
+    issueErr.classList.add("is-hidden");
+    const claims = {
+      student_name: val("ic-name"),
+      registration_number: val("ic-reg"),
+      degree: val("ic-deg"),
+      university: val("ic-uni"),
+      graduation_year: parseInt(val("ic-yr"), 10),
+      percentage: parseFloat(val("ic-pct")),
+      cgpa: parseFloat(val("ic-cgpa"))
+    };
+    const r = await api("/api/issuer/credentials", {
+      method: "POST", token: t,
+      body: { student_id: val("ic-sid"), document_type: val("ic-dtype"), claims }
+    });
+    toast("Issued signed credential " + r.id, "ok");
+    render();
+  }, m => { issueErr.textContent = m; issueErr.classList.remove("is-hidden"); }));
+
+  const issueCard = el("div", { class: "card" },
+    el("div", { class: "vt-card-head" },
+      el("div", {},
+        el("p", { class: "vt-label" }, "Door 1 · Campus Issuer (" + state.issuer.issuer_id + ")"),
+        el("h2", {}, "Issue digitally signed student credential")),
+      badge("Server-side Ed25519 + ZK", "ok")),
+    issueErr,
+    el("div", { class: "row" },
+      input("Student ID", "ic-sid", { placeholder: "asha" }),
+      el("div", {},
+        el("label", { for: "ic-dtype" }, "Document type"),
+        el("select", { id: "ic-dtype" },
+          el("option", { value: "academic_document" }, "academic_document"),
+          el("option", { value: "student_id_card" }, "student_id_card"))),
+      input("Student full name", "ic-name", { placeholder: "Asha Rao" })),
+    el("div", { class: "row" },
+      input("Registration / USN", "ic-reg", { placeholder: "2K21CS001" }),
+      input("Degree", "ic-deg", { placeholder: "B.E. Computer Science" }),
+      input("University / College", "ic-uni", { placeholder: "VTU" })),
+    el("div", { class: "row" },
+      input("Graduation year", "ic-yr", { type: "number", value: "2025" }),
+      input("Percentage", "ic-pct", { type: "number", step: "0.1", value: "82.5" }),
+      input("CGPA", "ic-cgpa", { type: "number", step: "0.01", value: "8.6" })),
+    issueBtn);
+
+  const openCorrectModal = d => {
+    const vals = d.values || {};
+    const body = el("div", { style: "display:flex;flex-direction:column;gap:10px" },
+      el("p", { class: "muted" }, `Issuing a corrected replacement marks ${d.id} as SUPERSEDED and blocks it from new disclosures.`),
+      input("Student name", "cor-name", { value: vals.student_name || "" }),
+      input("Degree", "cor-deg", { value: vals.degree || "" }),
+      input("Percentage", "cor-pct", { type: "number", step: "0.1", value: String(vals.percentage ?? "") }),
+      input("CGPA", "cor-cgpa", { type: "number", step: "0.01", value: String(vals.cgpa ?? "") }),
+      input("Correction reason", "cor-reason", { value: "Grade correction" }),
+      el("button", {
+        class: "btn accent",
+        onclick: guard(async () => {
+          const updated = {
+            ...vals,
+            student_name: val("cor-name"),
+            degree: val("cor-deg"),
+            percentage: parseFloat(val("cor-pct")),
+            cgpa: parseFloat(val("cor-cgpa"))
+          };
+          const out = await api(`/api/issuer/credentials/${encodeURIComponent(d.id)}/correct`, {
+            method: "POST", token: t, body: { claims: updated, reason: val("cor-reason") }
+          });
+          vtCloseModal();
+          toast("Replacement issued: " + out.id + " (old marked superseded)", "ok");
+          render();
+        })
+      }, "Issue replacement & supersede old"));
+    vtOpenModal("Correct credential · " + d.id, body);
+  };
+
+  const listCard = el("div", { class: "card" },
+    el("h2", {}, "Issued credential registry"),
+    creds.length
+      ? el("div", { class: "vt-table-wrap" },
+          el("table", { class: "vt-table" },
+            el("tr", {}, ...["Doc ID", "Student", "Version", "Status", "Claims", "Action"].map(h => el("th", {}, h))),
+            ...creds.map(d => el("tr", {},
+              el("td", { class: "mono" }, d.id),
+              el("td", {}, d.student_id),
+              el("td", {}, badge("v" + (d.version || 1), "accent")),
+              el("td", {}, d.superseded ? badge("Superseded", "bad") : badge("Current", "ok")),
+              el("td", { class: "mono muted" }, (d.raw_names || []).join(", ")),
+              el("td", {}, d.superseded
+                ? el("span", { class: "muted" }, "Replaced by " + (d.superseded_by || "—"))
+                : el("button", { class: "btn secondary sm", onclick: () => openCorrectModal(d) }, "Correct / Replace"))))))
+      : emptyState("No credentials issued yet", "Issue your first signed student credential above.", iconDoc(20)));
+
+  return [el("div", { class: "vt-workspace" }, issueCard, listCard)];
+}
+
+// ------------------------------------------ Door 2: Organisation Workspace --
+function orgAuthView() {
+  const errBox = el("div", { class: "note bad is-hidden" });
+  const outBox = el("div", {});
+  const showErr = msg => { errBox.textContent = msg; errBox.classList.remove("is-hidden"); };
+  const clearErr = () => { errBox.textContent = ""; errBox.classList.add("is-hidden"); };
+
+  const modeTabs = el("div", { class: "vt-seg vt-auth-tabs" },
+    el("button", { type: "button", class: "vt-seg-btn" + (state.orgAuthMode === "signin" ? " active" : ""), onclick: () => { state.orgAuthMode = "signin"; render(); } }, "Sign in"),
+    el("button", { type: "button", class: "vt-seg-btn" + (state.orgAuthMode === "register" ? " active" : ""), onclick: () => { state.orgAuthMode = "register"; render(); } }, "Register organisation"));
+
+  const signInBtn = el("button", { type: "submit", class: "btn accent" }, "Sign in to Door 2 (Organisation)");
+  const signInForm = el("form", {
+    onsubmit: async e => {
+      e.preventDefault();
+      clearErr();
+      const uid = val("org-li-id");
+      const pw = document.getElementById("org-li-pw").value;
+      const otp = val("org-li-otp");
+      if (!uid || !pw || otp.length !== 6) {
+        showErr("Enter User ID, password, and 6-digit authenticator code.");
+        return;
+      }
+      await withBusy(signInBtn, "Signing in…", guard(async () => {
+        const r = await api("/api/org/login", { method: "POST", body: { user_id: uid, password: pw, otp } });
+        state.org = { id: uid, receiver_id: r.receiver_id, org_role: r.org_role, org_name: r.org_name, token: r.session_token };
+        state.orgSub = "overview";
+        toast("Signed in to " + r.org_name + " (" + r.org_role + ")", "ok");
+        render();
+      }, showErr))();
+    }
+  },
+  input("Organisation User ID", "org-li-id", { placeholder: "acme-owner" }),
+  passwordInput("Password", "org-li-pw", { placeholder: "Password" }),
+  input("6-digit authenticator code", "org-li-otp", { class: "vt-otp-input", inputmode: "numeric", maxlength: "6", placeholder: "000000" }),
+  signInBtn);
+
+  const catSel = el("select", { id: "org-rg-cat" },
+    el("option", { value: "recruiter" }, "Company / Employer (recruiter)"),
+    el("option", { value: "scholarship_provider" }, "Scholarship Trust (scholarship_provider)"),
+    el("option", { value: "educational_institution" }, "College / University (educational_institution)"),
+    el("option", { value: "bank_financial_institution" }, "Bank / Financial Institution"),
+    el("option", { value: "other_institution" }, "Other Institution"));
+
+  const regBtn = el("button", { type: "submit", class: "btn accent" }, "Register organisation & owner");
+  const regForm = el("form", {
+    onsubmit: async e => {
+      e.preventDefault();
+      clearErr();
+      await withBusy(regBtn, "Registering…", guard(async () => {
+        const r = await api("/api/org/register", {
+          method: "POST",
+          body: {
+            receiver_id: val("org-rg-rid"),
+            org_name: val("org-rg-name"),
+            category: val("org-rg-cat"),
+            owner_id: val("org-rg-oid"),
+            owner_password: document.getElementById("org-rg-pw").value
+          }
+        });
+        toast("Organisation registered — pending Campus Admin approval", "ok");
+        outBox.replaceChildren(el("div", { class: "vt-secret-box" },
+          el("strong", {}, "Owner TOTP Secret (shown once): "),
+          el("span", { class: "mono" }, r.totp_secret_base32),
+          el("button", { type: "button", class: "btn secondary sm", onclick: () => copyText(r.totp_secret_base32, "TOTP secret copied") }, "Copy")));
+      }, showErr))();
+    }
+  },
+  input("Organisation ID (slug)", "org-rg-rid", { placeholder: "e.g. zenith-bank" }),
+  input("Organisation Name", "org-rg-name", { placeholder: "e.g. Zenith Student Loans" }),
+  el("div", {}, el("label", { for: "org-rg-cat" }, "Category"), catSel),
+  input("Owner User ID", "org-rg-oid", { placeholder: "e.g. zenith-owner" }),
+  passwordInput("Owner Password (10+ chars)", "org-rg-pw", { placeholder: "Minimum 10 characters" }),
+  regBtn,
+  outBox);
+
+  return el("div", { class: "vt-auth" },
+    el("div", { class: "vt-auth-head" },
+      triadSeal(44),
+      el("p", { class: "vt-label" }, "Door 2 · Organisation Side (I Receive)"),
+      el("h1", {}, state.orgAuthMode === "signin" ? "Organisation sign in" : "Register external organisation"),
+      el("p", {}, "Companies, colleges, banks, scholarship trusts & institutions. Campus Admin approval required before requesting.")),
+    el("div", { class: "vt-auth-card glass-strong" },
+      modeTabs,
+      errBox,
+      state.orgAuthMode === "signin" ? signInForm : regForm));
+}
+
+async function orgHome() {
+  const t = state.org.token;
+  const profile = await api("/api/org/profile", { token: t });
+  const isOwner = profile.org_role === "owner";
+  const canRequest = profile.org_role === "owner" || profile.org_role === "requester";
+  const isApproved = profile.status === "APPROVED";
+
+  const head = el("div", { class: "vt-welcome glass" },
+    el("div", {},
+      el("p", { class: "vt-label" }, `Door 2 · ${profile.category.replaceAll("_", " ")} · Role: ${profile.org_role}`),
+      el("h1", {}, profile.org_name),
+      el("p", {}, isApproved
+        ? "Approved by Campus Admin. You can view applications submitted to your openings and verify disclosed packages."
+        : `Organisation status is ${profile.status}. Protected receiving actions are blocked until approved by Campus Admin.`)),
+    el("div", { style: "display:flex;gap:8px;align-items:center" },
+      badge(profile.status, statusKind(profile.status)),
+      badge(profile.org_role, "accent")));
+
+  if (!isApproved) {
+    return [el("div", { class: "vt-workspace" }, head,
+      el("div", { class: "note bad" }, `Organisation is currently ${profile.status}. Contact the Campus Admin to approve or reactivate your organisation.`))];
+  }
+
+  const [openings, apps, reqs] = await Promise.all([
+    api("/api/org/openings", { token: t }),
+    api("/api/org/applications", { token: t }),
+    api("/api/org/requests", { token: t })
+  ]);
+
+  const trustOut = el("div", { id: "org-trust-out" });
+  const renderTrustModalOrBox = res => {
+    const tr = res.trust_report;
+    const trustStateKind = s => (s === "PASSED" ? "ok" : s === "FAILED" ? "bad" : s === "INCONCLUSIVE" ? "warn" : "");
+    trustOut.replaceChildren(el("div", { class: "card glass" },
+      el("div", { class: "vt-card-head" },
+        el("h2", {}, "Four-state Trust Report · " + res.request_id),
+        badge(tr.overall_status, trustStateKind(tr.overall_status))),
+      el("p", { class: "muted" }, tr.summary),
+      el("h3", {}, "Permitted disclosed claims"),
+      el("div", { class: "vt-table-wrap" },
+        el("table", { class: "vt-table" },
+          el("tr", {}, el("th", {}, "Field"), el("th", {}, "Value"), el("th", {}, "Trust label")),
+          ...Object.entries(res.claims || {}).map(([k, c]) => el("tr", {},
+            el("td", { class: "mono" }, k),
+            el("td", {}, el("strong", {}, String(c.value))),
+            el("td", {}, badge(trustLabelText(c.trust), statusKind(c.trust))))))),
+      el("h3", {}, "Per-check verification ledger"),
+      el("div", { class: "vt-table-wrap" },
+        el("table", { class: "vt-table" },
+          el("tr", {}, el("th", {}, "Check"), el("th", {}, "Result"), el("th", {}, "Explanation"), el("th", {}, "Evidence")),
+          ...(tr.checks || []).map(c => el("tr", {},
+            el("td", {}, el("strong", {}, c.check_name)),
+            el("td", {}, badge(c.result, trustStateKind(c.result))),
+            el("td", { class: "muted" }, c.explanation),
+            el("td", { class: "mono muted" }, c.evidence_reference || "—")))))));
+  };
+
+  const parts = [head];
+
+  if (isOwner) {
+    const createBtn = el("button", { class: "btn accent" }, "Create opening");
+    createBtn.onclick = withBusy(createBtn, "Creating…", guard(async () => {
+      const r = await api("/api/org/openings", {
+        method: "POST", token: t,
+        body: {
+          title: val("op-title"),
+          document_type: val("op-dtype"),
+          purpose: val("op-purpose"),
+          requested_fields: val("op-fields").split(",").map(x => x.trim()).filter(Boolean)
+        }
+      });
+      toast("Opening created: " + r.opening_code, "ok");
+      render();
+    }));
+
+    const employees = await api("/api/org/employees", { token: t });
+    const empOut = el("div", {});
+    const addEmpBtn = el("button", { class: "btn secondary" }, "Add employee");
+    addEmpBtn.onclick = withBusy(addEmpBtn, "Adding…", guard(async () => {
+      const r = await api("/api/org/employees", {
+        method: "POST", token: t,
+        body: { employee_id: val("em-id"), password: document.getElementById("em-pw").value, org_role: val("em-role") }
+      });
+      toast("Employee added: " + r.employee_id, "ok");
+      empOut.replaceChildren(el("div", { class: "vt-secret-box" },
+        el("strong", {}, "Employee TOTP Secret (shown once): "),
+        el("span", { class: "mono" }, r.totp_secret_base32)));
+    }));
+
+    parts.push(el("div", { class: "vt-bento-2" },
+      el("div", { class: "card" },
+        el("h2", {}, "Create opening (Owner)"),
+        input("Title", "op-title", { placeholder: "e.g. Graduate Software Engineer 2026" }),
+        el("div", { class: "row" },
+          input("Document type", "op-dtype", { value: "academic_document" }),
+          input("Purpose", "op-purpose", { value: "qualification_verification" })),
+        input("Requested fields (comma-separated)", "op-fields", { value: "student_name, degree, university, graduation_year" }),
+        createBtn),
+      el("div", { class: "card" },
+        el("h2", {}, "Team & permissions (Owner)"),
+        el("div", { class: "row" },
+          input("Employee User ID", "em-id", { placeholder: "acme-req1" }),
+          el("div", {}, el("label", { for: "em-role" }, "Role"),
+            el("select", { id: "em-role" },
+              el("option", { value: "requester" }, "requester (can request & open)"),
+              el("option", { value: "viewer" }, "viewer (read-only)")))),
+        passwordInput("Employee password (10+ chars)", "em-pw", { placeholder: "Minimum 10 characters" }),
+        addEmpBtn,
+        empOut,
+        employees.length ? el("div", { class: "vt-table-wrap", style: "margin-top:10px" },
+          el("table", { class: "vt-table" },
+            el("tr", {}, el("th", {}, "User"), el("th", {}, "Role"), el("th", {}, "Status"), el("th", {}, "")),
+            ...employees.map(u => el("tr", {},
+              el("td", { class: "mono" }, u.user_id),
+              el("td", {}, badge(u.org_role, "accent")),
+              el("td", {}, badge(u.active ? "active" : "disabled", u.active ? "ok" : "bad")),
+              el("td", {}, u.org_role !== "owner" ? el("button", {
+                class: "btn secondary sm",
+                onclick: guard(async () => {
+                  await api(`/api/org/employees/${encodeURIComponent(u.user_id)}/status`, {
+                    method: "POST", token: t, body: { active: !u.active }
+                  });
+                  render();
+                })
+              }, u.active ? "Disable" : "Enable") : "—"))))) : null)));
+  }
+
+  parts.push(el("div", { class: "card" },
+    el("h2", {}, "Your openings & student applications"),
+    openings.length ? el("p", { class: "muted" }, "Active opening codes: " + openings.map(o => `${o.opening_code} (${o.title})`).join(" · ")) : null,
+    apps.length
+      ? el("div", { class: "vt-table-wrap" },
+          el("table", { class: "vt-table" },
+            el("tr", {}, ...["App ID", "Student", "Opening", "Document", "Status", "Action"].map(h => el("th", {}, h))),
+            ...apps.map(a => el("tr", {},
+              el("td", { class: "mono" }, a.application_id),
+              el("td", {}, a.student_id),
+              el("td", {}, a.opening_title, el("div", { class: "mono muted" }, a.opening_code)),
+              el("td", { class: "mono" }, a.document_id),
+              el("td", {}, badge(a.status, statusKind(a.status))),
+              el("td", {}, (canRequest && a.status === "APPLIED")
+                ? el("button", {
+                    class: "btn accent sm",
+                    onclick: guard(async () => {
+                      const r = await api("/api/org/requests", { method: "POST", token: t, body: { application_id: a.application_id } });
+                      toast("Request submitted: " + r.status, "ok");
+                      render();
+                    })
+                  }, "Request verification")
+                : el("span", { class: "muted" }, a.request_id || "Read-only"))))))
+      : emptyState("No student applications yet", "Share an opening code with students so they can apply.", iconInbox(20))));
+
+  parts.push(el("div", { class: "card" },
+    el("h2", {}, "Disclosure requests & encrypted packages"),
+    reqs.length
+      ? el("div", { class: "vt-table-wrap" },
+          el("table", { class: "vt-table" },
+            el("tr", {}, ...["Request ID", "Student", "Purpose", "Status", "Delivery", "Action"].map(h => el("th", {}, h))),
+            ...reqs.map(r => el("tr", {},
+              el("td", { class: "mono" }, r.request_id),
+              el("td", {}, r.student_id),
+              el("td", {}, r.purpose.replaceAll("_", " ")),
+              el("td", {}, badge(r.status, statusKind(r.status))),
+              el("td", {}, r.delivery_mode === "image" ? badge("PNG Stego", "privacy") : badge("Normal", "")),
+              el("td", {}, r.status === "RELEASED"
+                ? el("div", { style: "display:flex;gap:6px;flex-wrap:wrap" },
+                    el("button", {
+                      class: "btn accent sm",
+                      onclick: guard(async () => {
+                        const out = await api(`/api/org/packages/${encodeURIComponent(r.request_id)}/open`, { method: "POST", token: t });
+                        renderTrustModalOrBox(out);
+                        toast("Package verified: " + out.trust_report.overall_status, "ok");
+                      })
+                    }, "Open & verify"),
+                    r.delivery_mode === "image"
+                      ? el("button", {
+                          class: "btn secondary sm",
+                          onclick: guard(async () => {
+                            const resp = await fetch(`/api/org/packages/${encodeURIComponent(r.request_id)}/stego`, { headers: { Authorization: "Bearer " + t } });
+                            if (!resp.ok) throw new Error("Failed to download PNG");
+                            const blob = await resp.blob();
+                            const url = URL.createObjectURL(blob);
+                            const a = document.createElement("a");
+                            a.href = url; a.download = r.request_id + "-stego.png"; a.click();
+                            URL.revokeObjectURL(url);
+                          })
+                        }, "Download PNG")
+                      : null)
+                : el("span", { class: "muted" }, "—"))))))
+      : emptyState("No requests yet", "Submit a verification request from an application above.", iconDoc(20))));
+
+  parts.push(trustOut);
+  return [el("div", { class: "vt-workspace" }, ...parts)];
+}
+
+// ----------------------------------------- Public Verify Digital Content --
+function publicVerifyView() {
+  const out = el("div", {});
+  const fileLabel = el("span", { class: "vt-dropzone-name" }, "No file selected (PNG, JPG, PDF)");
+  const fileInp = el("input", {
+    type: "file", id: "pub-file", accept: ".png,.jpg,.jpeg,.pdf",
+    onchange: e => {
+      const f = e.target.files[0];
+      fileLabel.textContent = f ? `${f.name} (${Math.round(f.size / 1024)} KB)` : "No file selected";
+    }
+  });
+  const verifyFileBtn = el("button", { class: "btn accent" }, "Inspect content & check registry");
+  verifyFileBtn.onclick = withBusy(verifyFileBtn, "Inspecting…", guard(async () => {
+    const f = fileInp.files[0];
+    if (!f) throw new Error("Choose a PNG, JPG, or PDF file first.");
+    const fd = new FormData();
+    fd.append("file", f);
+    const r = await api("/api/public/verify-content", { method: "POST", form: fd });
+    out.replaceChildren(el("div", { class: "card glass" },
+      el("div", { class: "vt-card-head" },
+        el("h2", {}, "Digital content inspection result"),
+        badge(r.registry_status, r.registry_status === "VERIFIED_HASH" ? "ok" : "warn")),
+      el("div", { class: "vt-detail-list" },
+        el("div", { class: "vt-detail-row" }, el("span", {}, "SHA-256 Digest"), el("span", { class: "mono" }, r.sha256)),
+        el("div", { class: "vt-detail-row" }, el("span", {}, "Heuristic Assessment"), badge(r.heuristic_assessment, r.risk_score >= 0.3 ? "warn" : "ok")),
+        el("div", { class: "vt-detail-row" }, el("span", {}, "Heuristic Risk Score"), el("span", { class: "mono" }, String(r.risk_score)))),
+      (r.signals && r.signals.length) ? el("ul", {}, ...r.signals.map(s => el("li", {}, s))) : null,
+      el("div", { class: "note info" }, r.limitation)));
+  }));
+
+  const rcOut = el("div", {});
+  const rcBtn = el("button", { class: "btn secondary" }, "Verify receipt #");
+  rcBtn.onclick = withBusy(rcBtn, "Checking…", guard(async () => {
+    const num = val("pub-rc-num");
+    if (!num) throw new Error("Enter a receipt number.");
+    const r = await api("/api/public/verify-receipt/" + encodeURIComponent(num));
+    rcOut.replaceChildren(el("div", { class: "note " + (r.status === "VERIFIED" ? "ok" : r.status === "NOT_REGISTERED" ? "info" : "bad") },
+      el("strong", {}, `Receipt #${r.receipt_number}: ${r.status}`),
+      r.policy_version ? ` · Policy v${r.policy_version} · Authenticity: ${r.authenticity_status}` : ""));
+  }));
+
+  return el("div", { class: "vt-workspace" },
+    el("div", { class: "vt-welcome glass" },
+      el("div", {},
+        el("p", { class: "vt-label" }, "Public Verification · No Login Required"),
+        el("h1", {}, "Verify Digital Content & Receipts"),
+        el("p", {}, "Check SHA-256 registry status, inspect metadata/ELA tampering heuristics (referencing kriyam-tamperflow & Meta DFDC benchmarks), or verify a disclosure receipt number."))),
+    el("div", { class: "vt-bento-2" },
+      el("div", { class: "card" },
+        el("h2", {}, "Verify digital content (PNG / JPG / PDF)"),
+        el("label", { class: "vt-dropzone" }, iconDoc(24), el("strong", {}, "Click or drop file to inspect"), fileLabel, fileInp),
+        verifyFileBtn),
+      el("div", { class: "card" },
+        el("h2", {}, "Verify disclosure receipt #"),
+        input("Receipt number", "pub-rc-num", { type: "number", placeholder: "e.g. 1" }),
+        rcBtn,
+        rcOut)),
+    out);
+}
+
 // --------------------------------------------------- Adaptive Shell & Nav --
 function syncShellChrome() {
   const nav = document.getElementById("nav");
@@ -1894,6 +2516,7 @@ function syncShellChrome() {
     items = [
       ["dashboard", "Overview", null],
       ["documents", "Documents", null],
+      ["openings", "Openings", null],
       ["requests", "Requests", pBadge],
       ["activity", "Activity", null]
     ];
@@ -1902,10 +2525,11 @@ function syncShellChrome() {
   } else if (state.view === "admin" && state.admin) {
     items = [
       ["overview", "Overview", null],
-      ["receivers", "Receivers", null],
+      ["receivers", "Organisations", null],
       ["policies", "Policies", null],
       ["trust", "Issuers", null],
       ["audit", "Audit", null],
+      ["security", "Security", null],
       ["trace", "Trace", null]
     ];
     activeKey = state.adminSub;
@@ -1913,33 +2537,42 @@ function syncShellChrome() {
   } else {
     items = [
       ["home", "Home", null],
-      ["student", "Student", null],
-      ["admin", "Administrator", null],
-      ["receiver", "Receivers", null]
+      ["student", "I Send: Student", null],
+      ["issuer", "Issuer", null],
+      ["admin", "Admin", null],
+      ["org", "I Receive: Org", null],
+      ["verify", "Public Verify", null]
     ];
     activeKey = state.view;
     onNav = k => { state.view = k; state.open = null; render(); };
   }
 
-  const buildBtn = ([k, label, count], compact = false) =>
+  const buildBtn = ([k, label, count]) =>
     el("button", {
       type: "button",
       class: "vt-nav-btn" + (activeKey === k ? " active" : ""),
       onclick: () => onNav(k)
     },
-    compact && label === "Administrator" ? "Admin" : label,
+    label,
     count ? el("span", { class: "vt-nav-badge" }, count) : null);
 
-  if (nav) nav.replaceChildren(...items.map(it => buildBtn(it, false)));
-  if (bottomNav) bottomNav.replaceChildren(...items.map(it => buildBtn(it, true)));
+  if (nav) nav.replaceChildren(...items.map(it => buildBtn(it)));
+  if (bottomNav) bottomNav.replaceChildren(...items.map(it => buildBtn(it)));
 
-  const signedIn = state.student || state.admin;
+  const signedIn = state.student || state.admin || state.issuer || state.org;
   if (accountWrap) {
     accountWrap.classList.toggle("is-hidden", !signedIn);
     if (signedIn) {
-      const isAdmin = state.view === "admin" && state.admin;
-      const activeUser = isAdmin ? state.admin : (state.student || state.admin);
-      const roleLabel = (state.admin && (isAdmin || !state.student)) ? "Admin" : "Student";
+      let activeUser = state.student || state.admin || state.issuer || state.org;
+      let roleLabel = "Student";
+      if (state.view === "admin" && state.admin) { activeUser = state.admin; roleLabel = "Campus Admin"; }
+      else if (state.view === "issuer" && state.issuer) { activeUser = state.issuer; roleLabel = "Campus Issuer"; }
+      else if (state.view === "org" && state.org) { activeUser = state.org; roleLabel = "Org · " + state.org.org_role; }
+      else if (state.student) { activeUser = state.student; roleLabel = "Student"; }
+      else if (state.admin) { activeUser = state.admin; roleLabel = "Campus Admin"; }
+      else if (state.issuer) { activeUser = state.issuer; roleLabel = "Campus Issuer"; }
+      else if (state.org) { activeUser = state.org; roleLabel = "Org · " + state.org.org_role; }
+
       accountId.textContent = activeUser.id;
       accountRole.textContent = roleLabel;
 
@@ -1947,17 +2580,25 @@ function syncShellChrome() {
         el("div", { class: "vt-account-menu-head" },
           el("div", { class: "vt-account-menu-id" }, activeUser.id),
           el("div", { class: "vt-account-menu-sub" }, roleLabel + " session active")),
-        el("button", { class: "vt-menu-item", onclick: () => { accountMenu.classList.remove("open"); state.view = "home"; render(); } }, "Landing page"),
+        el("button", { class: "vt-menu-item", onclick: () => { accountMenu.classList.remove("open"); state.view = "home"; render(); } }, "Two-Door Home"),
         state.student ? el("button", { class: "vt-menu-item", onclick: () => { accountMenu.classList.remove("open"); state.view = "student"; render(); } }, "Student workspace") : null,
-        state.admin ? el("button", { class: "vt-menu-item", onclick: () => { accountMenu.classList.remove("open"); state.view = "admin"; render(); } }, "Admin console") : null,
-        el("button", { class: "vt-menu-item", onclick: () => { accountMenu.classList.remove("open"); state.view = "receiver"; render(); } }, "Receiver portal guide"),
+        state.issuer ? el("button", { class: "vt-menu-item", onclick: () => { accountMenu.classList.remove("open"); state.view = "issuer"; render(); } }, "Campus Issuer workspace") : null,
+        state.admin ? el("button", { class: "vt-menu-item", onclick: () => { accountMenu.classList.remove("open"); state.view = "admin"; render(); } }, "Campus Admin console") : null,
+        state.org ? el("button", { class: "vt-menu-item", onclick: () => { accountMenu.classList.remove("open"); state.view = "org"; render(); } }, "Organisation workspace") : null,
+        el("button", { class: "vt-menu-item", onclick: () => { accountMenu.classList.remove("open"); state.view = "receiver"; render(); } }, "Local Receiver Portal (:5001)"),
         el("button", {
           class: "vt-menu-item danger",
           onclick: guard(async () => {
             accountMenu.classList.remove("open");
-            if (state.admin && (state.view === "admin" || !state.student)) {
+            if (state.view === "admin" && state.admin) {
               await api("/api/admin/logout", { method: "POST", token: state.admin.token });
               state.admin = null;
+            } else if (state.view === "issuer" && state.issuer) {
+              await api("/api/issuer/logout", { method: "POST", token: state.issuer.token });
+              state.issuer = null;
+            } else if (state.view === "org" && state.org) {
+              await api("/api/org/logout", { method: "POST", token: state.org.token });
+              state.org = null;
             } else if (state.student) {
               await api("/api/student/logout", { method: "POST", token: state.student.token });
               state.student = null;
@@ -1975,14 +2616,20 @@ async function render() {
   const seq = ++renderSeq;
   syncShellChrome();
   const app = document.getElementById("app");
-  const isAsync = (state.view === "student" && state.student) || (state.view === "admin" && state.admin);
+  const isAsync = (state.view === "student" && state.student)
+    || (state.view === "admin" && state.admin)
+    || (state.view === "issuer" && state.issuer)
+    || (state.view === "org" && state.org);
   if (isAsync) app.replaceChildren(loadingSkeleton());
 
   try {
     let nodes;
     if (state.view === "home") nodes = [landingView()];
     else if (state.view === "student") nodes = state.student ? await studentHome() : [studentAuthView()];
+    else if (state.view === "issuer") nodes = state.issuer ? await issuerHome() : [issuerAuthView()];
     else if (state.view === "admin") nodes = state.admin ? await adminHome() : [adminAuthView()];
+    else if (state.view === "org") nodes = state.org ? await orgHome() : [orgAuthView()];
+    else if (state.view === "verify") nodes = [publicVerifyView()];
     else nodes = [receiverView()];
     if (seq !== renderSeq) return;
     app.replaceChildren(...nodes);
@@ -1992,6 +2639,8 @@ async function render() {
     if (e.code === "UNAUTHENTICATED") {
       state.student = null;
       state.admin = null;
+      state.issuer = null;
+      state.org = null;
       state.pendingCount = null;
       toast("Session expired — please sign in again", "bad");
       return render();

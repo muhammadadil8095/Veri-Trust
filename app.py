@@ -12,7 +12,7 @@ import threading
 import time
 from functools import wraps
 
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, Response, jsonify, request, send_from_directory
 
 from service import ServiceError, VeriTrustService, load_or_create_keys
 from store import Store, open_store
@@ -185,6 +185,8 @@ def create_app(service=None, rate_limit=True):
         kwargs = {}
         if "duration_days" in b:
             kwargs["duration_days"] = b["duration_days"]
+        if "delivery_mode" in b:
+            kwargs["delivery_mode"] = b["delivery_mode"]
         return jsonify(svc.decide(token(), request_id, bool(b.get("approve")),
                                   b.get("approved_fields"), **kwargs))
 
@@ -223,6 +225,7 @@ def create_app(service=None, rate_limit=True):
     @app.post("/api/admin/receivers/<receiver_id>/<action>")
     def admin_receiver_action(receiver_id, action):
         fn = {"approve": svc.approve_receiver, "reject": svc.reject_receiver,
+              "suspend": svc.suspend_receiver, "reactivate": svc.reactivate_receiver,
               "revoke": svc.revoke_receiver}.get(action)
         if fn is None:
             raise ServiceError("NOT_FOUND", status=404)
@@ -291,6 +294,149 @@ def create_app(service=None, rate_limit=True):
         if f is None:
             raise ServiceError("BAD_UPLOAD", "multipart field 'file' required")
         return jsonify(svc.trace_leak(token(), f.read()))
+
+    @app.post("/api/admin/issuer-users")
+    def admin_create_issuer_user():
+        b = body()
+        return jsonify(svc.create_issuer_user(
+            token(), b.get("user_id"), b.get("password"), b.get("issuer_id"))), 201
+
+    @app.get("/api/admin/security-events")
+    def admin_security_events():
+        return jsonify(svc.security_events(token()))
+
+    # ---------------------------------------------- student openings/apps ---
+    @app.get("/api/student/openings")
+    def student_openings():
+        return jsonify(svc.list_public_openings(token()))
+
+    @app.get("/api/student/applications")
+    def student_applications():
+        return jsonify(svc.list_student_applications(token()))
+
+    @app.post("/api/student/applications")
+    def student_apply():
+        b = body()
+        return jsonify(svc.apply_to_opening(
+            token(), b.get("opening_code"), b.get("document_id"))), 201
+
+    # -------------------------------------------- campus issuer (Door 1) ---
+    @app.post("/api/issuer/login")
+    @limited("auth")
+    def issuer_login():
+        b = body()
+        return jsonify(svc.issuer_login(b.get("user_id"), b.get("password"), b.get("otp")))
+
+    @app.post("/api/issuer/logout")
+    def issuer_logout():
+        svc.logout(token())
+        return jsonify(status="OK")
+
+    @app.get("/api/issuer/credentials")
+    def issuer_credentials_list():
+        return jsonify(svc.list_issuer_credentials(token(), request.args.get("q", "")))
+
+    @app.post("/api/issuer/credentials")
+    def issuer_issue_credential():
+        b = body()
+        return jsonify(svc.issue_credential_by_issuer(
+            token(), b.get("student_id"), b.get("document_type"),
+            b.get("claims"), b.get("expires_days", 365))), 201
+
+    @app.post("/api/issuer/credentials/<doc_id>/correct")
+    def issuer_correct_credential(doc_id):
+        b = body()
+        return jsonify(svc.correct_credential_by_issuer(
+            token(), doc_id, b.get("claims"), b.get("reason", "Correction"))), 201
+
+    # ----------------------------------- organisation & employees (Door 2) ---
+    @app.post("/api/org/register")
+    @limited("register")
+    def org_register():
+        b = body()
+        return jsonify(svc.register_organisation_with_owner(
+            b.get("receiver_id"), b.get("org_name"), b.get("category"),
+            b.get("owner_id"), b.get("owner_password"),
+            b.get("signing_pub_hex"), b.get("encryption_pub_hex"))), 201
+
+    @app.post("/api/org/login")
+    @limited("auth")
+    def org_login():
+        b = body()
+        return jsonify(svc.org_login(b.get("user_id"), b.get("password"), b.get("otp")))
+
+    @app.post("/api/org/logout")
+    def org_logout():
+        svc.logout(token())
+        return jsonify(status="OK")
+
+    @app.get("/api/org/profile")
+    def org_profile():
+        return jsonify(svc.get_org_profile(token()))
+
+    @app.get("/api/org/employees")
+    def org_employees_list():
+        return jsonify(svc.list_org_employees(token()))
+
+    @app.post("/api/org/employees")
+    def org_employees_add():
+        b = body()
+        return jsonify(svc.add_org_employee(
+            token(), b.get("employee_id"), b.get("password"), b.get("org_role"))), 201
+
+    @app.post("/api/org/employees/<employee_id>/status")
+    def org_employee_status(employee_id):
+        b = body()
+        return jsonify(svc.set_org_employee_status(token(), employee_id, bool(b.get("active"))))
+
+    @app.get("/api/org/openings")
+    def org_openings_list():
+        return jsonify(svc.list_org_openings(token()))
+
+    @app.post("/api/org/openings")
+    def org_openings_create():
+        b = body()
+        return jsonify(svc.create_opening(
+            token(), b.get("title"), b.get("document_type"), b.get("purpose"),
+            b.get("description", ""), b.get("requested_fields"), b.get("opening_code"))), 201
+
+    @app.get("/api/org/applications")
+    def org_applications_list():
+        return jsonify(svc.list_org_applications(token()))
+
+    @app.get("/api/org/requests")
+    def org_requests_list():
+        return jsonify(svc.org_list_requests(token()))
+
+    @app.post("/api/org/requests")
+    def org_requests_submit():
+        b = body()
+        return jsonify(svc.org_submit_request(
+            token(), b.get("application_id"), b.get("requested_fields"))), 201
+
+    @app.post("/api/org/packages/<request_id>/open")
+    def org_package_open(request_id):
+        f = request.files.get("file")
+        png_bytes = f.read() if f is not None else None
+        return jsonify(svc.org_open_package(token(), request_id, png_bytes))
+
+    @app.get("/api/org/packages/<request_id>/stego")
+    def org_package_stego(request_id):
+        png = svc.get_stego_png_for_org(token(), request_id)
+        return Response(png, mimetype="image/png",
+                        headers={"Content-Disposition": f'attachment; filename="{request_id}-stego.png"'})
+
+    # ---------------------------------------- public verify digital content ---
+    @app.post("/api/public/verify-content")
+    def public_verify_content():
+        f = request.files.get("file")
+        if f is None:
+            raise ServiceError("BAD_UPLOAD", "multipart field 'file' required")
+        return jsonify(svc.public_verify_content(f.read(), f.filename or ""))
+
+    @app.get("/api/public/verify-receipt/<receipt_number>")
+    def public_verify_receipt(receipt_number):
+        return jsonify(svc.public_verify_receipt(receipt_number))
 
     return app
 

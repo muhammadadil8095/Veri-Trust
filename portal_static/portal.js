@@ -123,6 +123,27 @@ function showVerifiedResult(obj) {
         el("td", { "data-label": "Trust" }, badge(trustLabel(c.trust), statusKind(c.trust))))));
 
   const authStatus = obj.authenticity ? obj.authenticity.status : "UNKNOWN";
+  const tr = obj.trust_report;
+  const trustStateKind = s => (s === "PASSED" ? "ok" : s === "FAILED" ? "bad" : s === "INCONCLUSIVE" ? "warn" : "");
+
+  const trustSection = tr
+    ? el("div", {},
+        el("div", { class: "vt-portal-result-head", style: "margin-bottom:8px" },
+          el("h3", { style: "margin:0" }, "Four-state Trust Report"),
+          badge(tr.overall_status, trustStateKind(tr.overall_status))),
+        el("p", { class: "muted", style: "margin:0 0 10px;font-size:13px" }, tr.summary),
+        el("div", { class: "vt-table-wrap" },
+          el("table", { class: "vt-table" },
+            el("tr", {}, el("th", {}, "Check"), el("th", {}, "State"), el("th", {}, "Explanation"), el("th", {}, "Evidence")),
+            ...(tr.checks || []).map(c =>
+              el("tr", {},
+                el("td", {}, el("strong", {}, c.check_name)),
+                el("td", {}, badge(c.result, trustStateKind(c.result))),
+                el("td", { class: "muted" }, c.explanation),
+                el("td", { class: "mono muted" }, c.evidence_reference || "—"))))))
+    : el("div", {},
+        el("h3", {}, "Local verification checks"),
+        el("div", { class: "vt-table-wrap" }, checksTable));
 
   const dlBar = el("div", { class: "vt-portal-dl-bar" },
     el("div", {},
@@ -139,9 +160,7 @@ function showVerifiedResult(obj) {
     el("div", {},
       el("h3", {}, "Released claims"),
       el("div", { class: "vt-table-wrap" }, claimsTable)),
-    el("div", {},
-      el("h3", {}, "Local verification checks"),
-      el("div", { class: "vt-table-wrap" }, checksTable)),
+    trustSection,
     dlBar);
 
   out.append(card);
@@ -229,6 +248,28 @@ btnFetch.onclick = withBusy(btnFetch, "Decrypting & verifying…", guard(async (
   showVerifiedResult(res);
   toast("Disclosure decrypted and verified locally", "ok");
 }, $("status-feedback")));
+
+const btnStego = $("btn-stego");
+if (btnStego) {
+  btnStego.onclick = withBusy(btnStego, "Extracting PNG…", guard(async () => {
+    $("status-feedback").classList.add("is-hidden");
+    const inp = $("stego-file");
+    const f = inp && inp.files && inp.files[0];
+    if (!f) throw new Error("Choose a steganographic PNG file first.");
+    const fd = new FormData();
+    fd.append("file", f);
+    fd.append("request_id", $("rid").value.trim() || "stego");
+    const r = await fetch("/api/portal/verify-stego", {
+      method: "POST",
+      headers: { "X-Portal": "1" },
+      body: fd
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.detail || j.error || ("HTTP " + r.status));
+    showVerifiedResult(j);
+    toast("PNG extracted, decrypted, and verified locally", "ok");
+  }, $("status-feedback")));
+}
 
 bindNavPills();
 

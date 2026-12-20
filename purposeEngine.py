@@ -124,7 +124,7 @@ DEFAULT_POLICIES = _registry(
         "academic_document", "qualification_verification", version="1.1",
         required={"student_name", "degree", "university", "graduation_year"},
         optional={"registration_number", "date_of_issue"},
-        roles={"recruiter", "educational_institution"},
+        roles={"recruiter", "educational_institution", "other_institution"},
         on_excess=NEEDS_REVISION,
     ),
     make_policy(
@@ -144,10 +144,25 @@ DEFAULT_POLICIES = _registry(
         predicate_only={"cgpa"},
     ),
     make_policy(
+        "academic_document", "academic_transfer_verification", version="1.0",
+        required={"student_name", "degree", "university", "graduation_year"},
+        optional={"registration_number", "cgpa"},
+        roles={"educational_institution"},
+        on_excess=NEEDS_REVISION,
+        predicate_only={"cgpa"},
+    ),
+    make_policy(
+        "academic_document", "student_status_financial", version="1.0",
+        required={"student_name", "university", "degree"},
+        optional={"graduation_year"},
+        roles={"bank_financial_institution"},
+        on_excess=NEEDS_REVISION,
+    ),
+    make_policy(
         "student_id_card", "student_identity", version="1.1",
         required={"student_name", "student_id", "college_name"},
         optional={"valid_until", "department", "photo"},
-        roles={"educational_institution", "recruiter"},
+        roles={"educational_institution", "recruiter", "bank_financial_institution", "other_institution"},
         on_excess=NEEDS_REVISION,
     ),
 )

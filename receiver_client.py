@@ -21,8 +21,10 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
     Ed25519PrivateKey, Ed25519PublicKey)
 from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
 
+import contentAuth
 import disclosure
 import predicates
+import stego
 import zkrange
 import secureChannel as sc
 
@@ -142,8 +144,78 @@ class ReceiverClient:
                                      f"{request_id}|{n}", z["threshold"])
             zk_checks[n] = {**r, "subject": body["subject"], "field": body["field"],
                             "credential_id": body["credential_id"]}
+        trust_report = contentAuth.build_trust_report(
+            receipt_check=receipt_check,
+            issuer_check=issuer_check,
+            platform_claims=platform_checks,
+            zk_claims=zk_checks,
+            authenticity=bundle.get("authenticity"),
+            recipient_bound=(bundle["receipt"]["body"]["recipient_id"] == self.receiver_id),
+            delivery_mode="image" if bundle.get("stego_extracted") else "normal",
+            stego_extracted=bool(bundle.get("stego_extracted")),
+            consent_verified=True,
+            revoked=False,
+            now=self.clock(),
+        )
         return {"claims": bundle["claims"], "authenticity": bundle["authenticity"],
                 "receipt": bundle["receipt"], "artifact_pdf": artifact,
+                "stego_png_b64": package.get("stego_png_b64"),
+                "trust_report": trust_report,
+                "verification": {"receipt": receipt_check, "issuer_signatures": issuer_check,
+                                 "platform_claims": platform_checks,
+                                 "zk_claims": zk_checks}}
+
+    def verify_stego_png(self, request_id, png_bytes):
+        """Extract an encrypted disclosure from a PNG carrier and decrypt/verify locally."""
+        raw_json = stego.extract_payload(png_bytes)
+        package = json.loads(raw_json.decode())
+        info = self.trust_anchors()
+        platform_pub = Ed25519PublicKey.from_public_bytes(
+            bytes.fromhex(info["platform_public_key"]))
+        plaintext = sc.decrypt_as_receiver(self.encryption_key, platform_pub, package)
+        bundle = json.loads(plaintext)
+        artifact = base64.b64decode(bundle["artifact_pdf_b64"])
+        receipt_check = disclosure.verify_receipt(platform_pub, bundle["receipt"], artifact,
+                                                  self.clock())
+        issuers = predicates.IssuerRegistry()
+        for i in info["issuers"]:
+            if i["active"]:
+                issuers.add(i["issuer_id"], Ed25519PublicKey.from_public_bytes(
+                    bytes.fromhex(i["public_key"])))
+        issuer_check = None
+        if bundle.get("issuer_presentation"):
+            r = predicates.verify_presentation(bundle["issuer_presentation"], issuers,
+                                               set(), self.clock())
+            issuer_check = {"valid": r["valid"], "reason": r["reason"], "issuer": r["issuer"]}
+        platform_checks = {n: predicates.verify_platform_claim(platform_pub, c)["valid"]
+                           for n, c in bundle["platform_claims"].items()}
+        zk_checks = {}
+        for n, z in bundle.get("zk_claims", {}).items():
+            body = z["attestation"]["body"]
+            key = issuers.key_for(body["issuer"])
+            if key is None:
+                zk_checks[n] = {"valid": False, "reason": "UNKNOWN_ISSUER"}
+                continue
+            r = zkrange.verify_claim(key, z["attestation"], z["claim"],
+                                     f"{request_id}|{n}", z["threshold"])
+            zk_checks[n] = {**r, "subject": body["subject"], "field": body["field"],
+                            "credential_id": body["credential_id"]}
+        trust_report = contentAuth.build_trust_report(
+            receipt_check=receipt_check,
+            issuer_check=issuer_check,
+            platform_claims=platform_checks,
+            zk_claims=zk_checks,
+            authenticity=bundle.get("authenticity"),
+            recipient_bound=(bundle["receipt"]["body"]["recipient_id"] == self.receiver_id),
+            delivery_mode="image",
+            stego_extracted=True,
+            consent_verified=True,
+            revoked=False,
+            now=self.clock(),
+        )
+        return {"claims": bundle["claims"], "authenticity": bundle["authenticity"],
+                "receipt": bundle["receipt"], "artifact_pdf": artifact,
+                "trust_report": trust_report,
                 "verification": {"receipt": receipt_check, "issuer_signatures": issuer_check,
                                  "platform_claims": platform_checks,
                                  "zk_claims": zk_checks}}

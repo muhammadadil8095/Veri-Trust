@@ -40,7 +40,7 @@ def load_or_create_client(receiver_id, transport, key_path):
 
 def create_portal(client):
     app = Flask(__name__, static_folder=None)
-    app.config["MAX_CONTENT_LENGTH"] = 64 * 1024
+    app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024
     last = {}                                   # request_id -> verified result (memory only)
 
     @app.after_request
@@ -109,6 +109,21 @@ def create_portal(client):
         b = request.get_json(silent=True) or {}
         rid = b.get("request_id")
         result = client.fetch(rid)
+        last[rid] = result["artifact_pdf"]
+        out = {k: v for k, v in result.items() if k != "artifact_pdf"}
+        out["artifact_url"] = f"/api/portal/artifact/{rid}"
+        return jsonify(out)
+
+    @app.post("/api/portal/verify-stego")
+    def verify_stego():
+        f = request.files.get("file")
+        rid = request.form.get("request_id") or "stego"
+        if f is None:
+            return jsonify(error="BAD_REQUEST", detail="multipart field 'file' required"), 400
+        try:
+            result = client.verify_stego_png(rid, f.read())
+        except Exception as exc:
+            return jsonify(error="STEGO_VERIFY_FAILED", detail=str(exc)), 422
         last[rid] = result["artifact_pdf"]
         out = {k: v for k, v in result.items() if k != "artifact_pdf"}
         out["artifact_url"] = f"/api/portal/artifact/{rid}"

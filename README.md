@@ -1,6 +1,14 @@
-# VeriTrust
+# VeriTrust — Trust Before You Share
 
-**Purpose-aware document verification, minimum disclosure and traceable sharing for campuses.**
+**Unified Two-Door Privacy-First Digital Trust Platform for VerityGrid Campus.**
+
+Think of one building with two doors, backed by one Flask backend, one shared service layer, one logical database, one Campus Admin, and one SHA-256 hash-chained audit record book:
+
+- **Door 1 — I SEND (Campus Side)**: Campus Issuer signs genuine Ed25519 credentials (and issues corrected replacements marking old versions `superseded`). Students apply to approved openings and explicitly approve, narrow, or reject disclosures (with optional PNG steganography delivery). Campus Admin governs approvals, suspensions, policies, and audit trails.
+- **Door 2 — I RECEIVE (Organisation Side)**: Approved companies, colleges/universities, banks, scholarship trusts, and other institutions (Owner, Requester, Viewer roles) request only necessary fields, open encrypted or PNG-stego packages (in Door 2 or the local Receiver Portal `:5001`), and inspect a four-state Trust Report (`PASSED`, `FAILED`, `INCONCLUSIVE`, `NOT_APPLICABLE`).
+- **Public Verify Digital Content**: Anyone can inspect digital files (SHA-256 registry match, metadata, ELA heuristic) or verify a disclosure receipt number without logging in.
+
+See [`SETUP_AND_RUN_GUIDE.md`](SETUP_AND_RUN_GUIDE.md) for cloning, installation, and startup commands, and `docs/` for architecture, role permissions, security, and test reports.
 
 VeriTrust answers three questions before any student document is shared:
 
